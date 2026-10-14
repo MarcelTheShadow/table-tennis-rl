@@ -3,6 +3,7 @@ from gymnasium import spaces
 from matplotlib.patches import Circle
 import numpy as np
 import matplotlib.pyplot as plt
+import time
 
 
 class BallDrop(gym.Env):
@@ -79,6 +80,7 @@ class BallDrop(gym.Env):
         self.scatter_pt = None
         self.circle_patch = None
         self.scatter_z = None
+        self._last_render_time = None
 
     def _get_obs(self):
         return {"agent": self.paddle_position, "target": np.concatenate((self.ball_position, self.ball_velocity))}
@@ -241,8 +243,18 @@ class BallDrop(gym.Env):
         self.fig.canvas.draw_idle()
         self.fig.canvas.flush_events()
 
+        # Frame-Rate begrenzen, ohne die Zeit für das Zeichnen doppelt zu zählen.
+        current_time = time.perf_counter()
+        if self._last_render_time is not None:
+            frame_duration = 1 / self.metadata["render_fps"]
+            elapsed = current_time - self._last_render_time
+            time.sleep(max(0, frame_duration - elapsed))
+            current_time = time.perf_counter()
+        self._last_render_time = current_time
+
     
     def close(self):
         if self.fig is not None:
             plt.close(self.fig)
             self.fig = None
+        self._last_render_time = None
