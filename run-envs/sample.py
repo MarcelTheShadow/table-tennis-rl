@@ -1,14 +1,25 @@
 from ball_fallen_lassen.envs.ball_drop import BallDrop
 
-env = BallDrop(render_mode="human")
+env = BallDrop()
 
-observation, info = env.reset()
+successfull_count = 0
+total_episodes = 10000
+remaining_episodes = total_episodes
 
-for _ in range(10):
-    action = env.action_space.sample()
-    observation, reward, terminated, truncated, info = env.step(action)
+while remaining_episodes > 0:
+    observation, info = env.reset()
 
-    if terminated or truncated:
-        break
+    done = False
 
-env.close()
+    while not done:
+        action = env.action_space.sample()
+        observation, reward, terminated, truncated, info = env.step(action)
+
+        if terminated or truncated:
+            remaining_episodes -= 1
+            if reward > 0:
+                successfull_count += 1
+            done = True
+            
+    env.close()
+print(f"Success rate: {successfull_count / total_episodes * 100}%")

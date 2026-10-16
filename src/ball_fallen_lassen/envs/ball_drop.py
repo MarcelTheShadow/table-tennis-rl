@@ -10,7 +10,7 @@ class BallDrop(gym.Env):
     metadata = {"render_modes": ["human"], "render_fps": 1}
 
     FIELD_LIMIT = 100
-    PADDLE_RADIUS = 3
+    PADDLE_RADIUS = 10
     ACTION_OFFSET = 8
     ACTION_SIZE = 2 * ACTION_OFFSET + 1
     MIN_INITIAL_HEIGHT = 60
