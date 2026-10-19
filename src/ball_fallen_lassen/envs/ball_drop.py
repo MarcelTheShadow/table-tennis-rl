@@ -36,7 +36,7 @@ class BallDrop(gym.Env):
             low=-1,
             high=1,
             shape=(2,),
-            dtype=np.float64,
+            dtype=np.float64,  # intern int64, aber für VecNormalize float64 NOTWENDIG
         )
 
         # Target-Observation enthält Position sowie Geschwindigkeit des Balls in xyz-Raum
@@ -65,12 +65,15 @@ class BallDrop(gym.Env):
         self.scatter_z = None
         self._last_render_time = None
 
+    # Castet implizit von int64 zu float64, was für VecNormalize notwendig ist!!
     def _get_obs(self):
         agent_position = self.paddle_position / self.FIELD_LIMIT
         ball_position = self.ball_position[:2] / self.FIELD_LIMIT
         ball_height = self.ball_position[2] / self.MAX_INITIAL_HEIGHT
         ball_velocity = self.ball_velocity[:2] / self.MAX_HORIZONTAL_VELOCITY
-        vertical_velocity = -self.ball_velocity[2] / (self.GRAVITY * self.MAX_FALL_STEPS)
+        vertical_velocity = -self.ball_velocity[2] / (
+            self.GRAVITY * self.MAX_FALL_STEPS
+        )
 
         target_observation = np.concatenate(
             (

@@ -19,7 +19,7 @@ env = VecNormalize(env, norm_obs=True, norm_reward=False, clip_obs=10.0)
 
 model = PPO("MlpPolicy", env, verbose=1)
 
-model.learn(total_timesteps=100_000)
+model.learn(total_timesteps=1_000_000)
 
 model.save("ppo_ball_drop")
 env.save("vec_normalize.pkl")
