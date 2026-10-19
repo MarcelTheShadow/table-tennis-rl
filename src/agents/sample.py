@@ -2,7 +2,9 @@ from ball_fallen_lassen.envs.ball_drop import BallDrop
 from gymnasium.wrappers import FlattenObservation
 
 raw_env = BallDrop()
-env = FlattenObservation(raw_env) # FlattenObservation verwandelt observation space von dictionary zu space und NormalizeObservation normalisiert die Werte
+env = FlattenObservation(
+    raw_env
+)  # FlattenObservation verwandelt observation space von dictionary zu space und NormalizeObservation normalisiert die Werte
 
 successful_count = 0
 episode_count = 10000
@@ -21,6 +23,6 @@ for _ in range(episode_count):
             if reward > 0:
                 successful_count += 1
             done = True
-            
+
 env.close()
 print(f"Success rate: {successful_count / episode_count * 100}%")
