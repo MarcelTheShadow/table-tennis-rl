@@ -20,9 +20,23 @@ for _ in range(episode_count):
         observation, reward, terminated, truncated, info = env.step(action)
 
         if terminated or truncated:
-            if reward > 0:
+            if reward > 5:
                 successful_count += 1
             done = True
 
 env.close()
+
 print(f"Success rate: {successful_count / episode_count * 100}%")
+
+env = FlattenObservation(BallDrop(render_mode="human"))
+for _ in range(10):
+    observation, info = env.reset()
+    done = False
+
+    while not done:
+        action = env.action_space.sample()
+        observation, reward, terminated, truncated, info = env.step(action)
+
+        if terminated or truncated:
+            done = True
+env.close()

@@ -2,19 +2,13 @@ from ball_fallen_lassen.envs.ball_drop import BallDrop
 from gymnasium.wrappers import FlattenObservation
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_vec_env
-from stable_baselines3.common.vec_env import VecNormalize
 
 
-def make_env():
-    return FlattenObservation(BallDrop(render_mode="human"))
+def make_env(render_mode=None):
+    return FlattenObservation(BallDrop(render_mode=render_mode))
 
 
 env = make_vec_env(make_env, n_envs=1)
-
-env = VecNormalize.load("vec_normalize.pkl", env)
-
-env.training = False
-env.norm_reward = False
 
 model = PPO.load("ppo_ball_drop", env=env)
 
@@ -31,8 +25,20 @@ while episode_count < target_episodes:
 
     if dones[0]:
         episode_count += 1
-        if reward[0] > 0:
+        if reward[0] > 9:
             successful_count += 1
 
 env.close()
 print(f"Success rate: {successful_count/target_episodes * 100}%")
+
+env = make_vec_env(lambda: make_env(render_mode="human"), n_envs=1)
+
+for _ in range(10):
+    observation = env.reset()
+    done = False
+
+    while not done:
+        action, _states = model.predict(observation, deterministic=True)
+        observation, reward, dones, infos = env.step(action)
+        done = dones[0]
+env.close()
