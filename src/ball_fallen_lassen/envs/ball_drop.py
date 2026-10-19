@@ -1,3 +1,5 @@
+from turtle import distance
+
 import gymnasium as gym
 from gymnasium import spaces
 from matplotlib.patches import Circle
@@ -62,7 +64,6 @@ class BallDrop(gym.Env):
             dtype=np.int64,
         )
 
-        # TODO: Wrapper für Skalierung auf [0,1], damit Agent besser lernen kann?
         self.observation_space = spaces.Dict(
             {
                 "agent": agent_observation_space,
@@ -121,6 +122,8 @@ class BallDrop(gym.Env):
 
         self.paddle_position = np.array([0, 0], dtype=np.int64)
 
+        self.prev_distance = np.linalg.norm(self.paddle_position - self.ball_position[:2])
+
         observation = self._get_obs()
         info = self._get_info()
 
@@ -147,11 +150,21 @@ class BallDrop(gym.Env):
         self.ball_position += self.ball_velocity
 
         # Prüfe, ob das Spiel vorbei ist (Ball hat den Boden erreicht)
-        terminated = self.ball_position[2] <= 0
+        terminated = bool(self.ball_position[2] <= 0)
 
         # Berechne die Belohnung basierend auf der Distanz zwischen Paddle und Ball
         distance = np.linalg.norm(self.paddle_position - self.ball_position[:2])
-        reward = int(terminated and distance <= self.PADDLE_RADIUS)
+        if not terminated:
+            distance_delta = self.prev_distance - distance
+            reward = distance_delta * 0.01 # Theoretisch zwischen +3 und -3, aber eigentlich oszilliert es nicht so
+            self.prev_distance = distance
+        else:
+            if distance <= self.PADDLE_RADIUS:
+                hit_quality = 1.0 - (distance / self.PADDLE_RADIUS) # +5 bis +10
+                reward = 5.0 + 5.0 * hit_quality
+            else:
+                reward = -np.clip(distance / self.PADDLE_RADIUS, 1.0, 5.0) # -1 bis -5
+            
 
         observation = self._get_obs()
         info = self._get_info()
