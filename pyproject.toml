@@ -10,4 +10,7 @@ name = "ball-fallen-lassen-env"
 version = "0.0.1"
 dependencies = [
   "gymnasium",
+  "matplotlib",
+  "numpy",
+  "stable-baselines3",
 ]
