@@ -14,29 +14,44 @@ xml = """
     <camera name="closeup" pos="0 0 2.5" xyaxes="1 0 0 0 1 2"/>
     <geom name="floor" type="plane" size="0 0 0.25" material="grid_mat" condim="3" />
 
-    <geom name="table_tennis_ball" type="sphere" pos="1 4.5 2" size="0.04" rgba="1 0 0 1" />
-
     <!-- Der Body definiert die globale Position (Ankerpunkt) -->
     <body name="table_tennis_table" pos="0 3 0">
       <!-- Die Tischplatte liegt relativ zum Body oben auf 0.76 m Höhe -->
       <geom name="table_top" type="box" pos="0 0 0.7475" size="1.37 0.7625 0.0125" rgba="0.1 0.3 0.1 1" />
-      
+
       <!-- Die Beine lassen sich relativ zum Tischursprung platzieren -->
       <geom name="leg1" type="box" pos=" 1  0.4 0.3675" size="0.03 0.03 0.3675" rgba="0.2 0.2 0.2 1" />
       <geom name="leg2" type="box" pos="-1  0.4 0.3675" size="0.03 0.03 0.3675" rgba="0.2 0.2 0.2 1" />
       <geom name="leg3" type="box" pos=" 1 -0.4 0.3675" size="0.03 0.03 0.3675" rgba="0.2 0.2 0.2 1" />
       <geom name="leg4" type="box" pos="-1 -0.4 0.3675" size="0.03 0.03 0.3675" rgba="0.2 0.2 0.2 1" />
+
+    </body>
+    <body>
+      <freejoint/>
+      <geom name="table_tennis_ball" type="sphere" pos="1 3 1.5" size="0.04" rgba="1 0.6471 0 1" mass="0.0027" />
     </body>
   </worldbody>
 </mujoco>
 """
-# Make model and data
 model = mujoco.MjModel.from_xml_string(xml)
 data = mujoco.MjData(model)
 
-# Make renderer, render and show the pixels
-with mujoco.Renderer(model) as renderer:
-    mujoco.mj_forward(model, data)
-    renderer.update_scene(data, camera="closeup")
+# enable joint visualization option:
+scene_option = mujoco.MjvOption()
+scene_option.flags[mujoco.mjtVisFlag.mjVIS_JOINT] = True
 
-    media.write_image("render.png", renderer.render())
+duration = 3.8  # (seconds)
+framerate = 60  # (Hz)
+
+# Simulate and display video.
+frames = []
+mujoco.mj_resetData(model, data)
+with mujoco.Renderer(model) as renderer:
+    while data.time < duration:
+        mujoco.mj_step(model, data)
+        if len(frames) < data.time * framerate:
+            renderer.update_scene(data, scene_option=scene_option, camera="closeup")
+            pixels = renderer.render()
+            frames.append(pixels)
+
+media.write_video("render.mp4", frames, fps=framerate)
