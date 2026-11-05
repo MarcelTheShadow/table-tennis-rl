@@ -3,6 +3,7 @@ import mediapy as media
 
 xml = """
 <mujoco model="szene_mit_boden">
+  <option timestep="0.00005" iterations="50" solver="Newton" />
   <asset>
     <texture name="grid_tex" type="2d" builtin="checker" width="512" height="512" 
              rgb1="0.2 0.3 0.4" rgb2="0.1 0.15 0.2" />
@@ -28,9 +29,15 @@ xml = """
     </body>
     <body>
       <freejoint/>
-      <geom name="table_tennis_ball" type="sphere" pos="1 3 1.5" size="0.04" rgba="1 0.6471 0 1" mass="0.0027" />
+      <geom name="table_tennis_ball" type="sphere" pos="1 3 1.5" size="0.02" rgba="1 0.6471 0 1" mass="0.0027" />
     </body>
   </worldbody>
+  <contact>
+  <pair geom1="table_top" geom2="table_tennis_ball"
+        solref="0.001 0.05"
+        solimp="0.99 0.999 0.0001 0.5 2"
+        friction="0.15 0.005 0.0001" />
+  </contact>
 </mujoco>
 """
 model = mujoco.MjModel.from_xml_string(xml)
