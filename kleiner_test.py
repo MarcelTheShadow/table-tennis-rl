@@ -19,6 +19,7 @@ xml = """
     <!-- Lichtquelle, Kamera und Boden-->
     <light directional="true" diffuse="0.8 0.8 0.8" pos="0 0 3" dir="0 0 -1" />
     <camera name="closeup" pos="-3 1.5 2.2" xyaxes="0.4472 -0.8944 0 0.3368 0.1684 0.9262"/>
+    <!-- <camera name="beginning_shot" pos="1 1 2.5" xyaxes="1 0.2 0 0 1 2"/> -->
     <geom name="floor" type="plane" size="0 0 0.25" material="grid_mat" condim="3" />
 
     <!-- Der Body definiert die globale Position (Ankerpunkt) für den Tisch -->
@@ -57,29 +58,66 @@ xml = """
 
     <!-- Der Ball wird als Body mit einem Freejoint definiert, damit er sich frei bewegen kann -->
     <body name="table_tennis_ball_body" pos="1 3 1.5" >
-      <freejoint/>
+      <freejoint name="table_tennis_ball_joint" />
       <geom name="table_tennis_ball_geom" type="sphere" size="0.02" rgba="1 0.6471 0 1" mass="0.0027" />
     </body>
+
+    <!-- Typisches Blattmaß 150 x 157 mm; ITTF-seitig ist kein festes Maximalmaß vorgeschrieben. -->
+    <body name="table_tennis_paddle" pos="0.82 3 1.48">
+      <freejoint name="table_tennis_paddle_joint" />
+      <!-- Typisches ovales Blatt; Holzblatt 6 mm, je Seite 2 mm Belag. -->
+      <geom name="paddle_blade_wood" type="ellipsoid" pos="0 0 0"
+        size="0.003 0.075 0.0785" rgba="0.58 0.36 0.18 1" />
+      <geom name="paddle_rubber_red" type="ellipsoid" pos="0.004 0 0"
+        size="0.001 0.0735 0.077" rgba="1 0 0 1" />
+      <geom name="paddle_rubber_black" type="ellipsoid" pos="-0.004 0 0"
+        size="0.001 0.0735 0.077" rgba="0.03 0.03 0.03 1" />
+      <geom name="paddle_handle_wood" type="box" pos="0 0 -0.12"
+        size="0.01 0.015 0.05" rgba="0.48 0.29 0.14 1" />
+    </body>
+
   </worldbody>
 
-  <!-- Kontaktparameter für die Kollisionen zwischen Ball und Tisch, Netz und Pfosten -->
+  <!-- Kontaktparameter für die Kollisionen zwischen Ball und Tisch, Netz, Pfosten und Tischtennisschläger -->
   <contact>
-  <pair geom1="table_top" geom2="table_tennis_ball_geom"
+    <!-- solref: 1. Dauer des Kontakts, 2. Rückschwung-/Abprall-Dämpfung -->
+    <!-- solimp: 1. Anfangswiderstand, 2. maximaler Widerstand, 3. Eindringtiefe für Maximum,
+         4. Eindringtiefe für mittleren Widerstand, 5. Kurvenkrümmung der Widerstandsfunktion (Impedanz) -->
+    <!-- friction: 1. Gleitreibung in die erste Tangentialrichtung, 2. Gleitreibung in die zweite Tangentialrichtung,
+      3. Torsion, 4. Wälzreibung x, 5. Wälzreibung y.
+         Bei condim="3" sind nur die ersten beiden Werte wirksam; die übrigen sind 0. -->
+    <pair geom1="table_top" geom2="table_tennis_ball_geom"
         solref="0.001 0.05"
         solimp="0.99 0.999 0.0001 0.5 2"
-        friction="0.15 0.005 0.0001" />
+        friction="0.15 0.15 0 0 0" />
     <pair geom1="net_collision" geom2="table_tennis_ball_geom"
       solref="0.01 1"
       solimp="0.9 0.95 0.001 0.5 2"
-      friction="0.2 0.005 0.0001" />
+      friction="0.2 0.2 0 0 0" />
     <pair geom1="net_post_left" geom2="table_tennis_ball_geom"
       solref="0.001 0.05"
       solimp="0.99 0.999 0.0001 0.5 2"
-      friction="0.2 0.005 0.0001" />
+      friction="0.1 0.1 0 0 0" />
     <pair geom1="net_post_right" geom2="table_tennis_ball_geom"
       solref="0.001 0.05"
       solimp="0.99 0.999 0.0001 0.5 2"
-      friction="0.2 0.005 0.0001" />
+      friction="0.1 0.1 0 0 0" />
+    <pair geom1="paddle_rubber_red" geom2="table_tennis_ball_geom"
+      solref="0.001 0.05"
+      solimp="0.99 0.999 0.0001 0.5 2"
+      friction="0.9 0.9 0 0 0" />
+    <pair geom1="paddle_rubber_black" geom2="table_tennis_ball_geom"
+      solref="0.001 0.05"
+      solimp="0.99 0.999 0.0001 0.5 2"
+      friction="0.9 0.9 0 0 0" />
+    <pair geom1="paddle_blade_wood" geom2="table_tennis_ball_geom"
+      solref="0.001 0.05"
+      solimp="0.99 0.999 0.0001 0.5 2"
+      friction="0.3 0.3 0 0 0" />
+    <pair geom1="paddle_handle_wood" geom2="table_tennis_ball_geom"
+      solref="0.001 0.05"
+      solimp="0.99 0.999 0.0001 0.5 2"
+      friction="0.3 0.3 0 0 0" />
   </contact>
 </mujoco>
 """
@@ -89,7 +127,9 @@ data = mujoco.MjData(model)
 mujoco.mj_resetData(model, data)
 
 # Freejoint des Balls isoliert ansprechen (egal wo der Ball im Modell steht):
-joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "table_tennis_ball_body")
+joint_id = mujoco.mj_name2id(
+    model, mujoco.mjtObj.mjOBJ_JOINT, "table_tennis_ball_joint"
+)
 qvel_adr = model.jnt_dofadr[joint_id]
 
 # Setzt exakt die 3 linearen und 3 Winkelgeschwindigkeiten des Balls:
