@@ -3,7 +3,10 @@ import mediapy as media
 
 xml = """
 <mujoco model="szene_mit_boden">
+  <!-- Besonders kleine Zeitschritte, damit Kontaktphysik mit winzigem Ball korrekt korrigiert werden kann -->
   <option timestep="0.00005" iterations="50" solver="Newton" />
+  
+  <!-- Assets definieren Materialien und Texturen, die in der Szene verwendet werden -->
   <asset>
     <texture name="grid_tex" type="2d" builtin="checker" width="512" height="512" 
              rgb1="0.2 0.3 0.4" rgb2="0.1 0.15 0.2" />
@@ -13,11 +16,12 @@ xml = """
   </asset>
 
   <worldbody>
+    <!-- Lichtquelle, Kamera und Boden-->
     <light directional="true" diffuse="0.8 0.8 0.8" pos="0 0 3" dir="0 0 -1" />
     <camera name="closeup" pos="-3 1.5 2.2" xyaxes="0.4472 -0.8944 0 0.3368 0.1684 0.9262"/>
     <geom name="floor" type="plane" size="0 0 0.25" material="grid_mat" condim="3" />
 
-    <!-- Der Body definiert die globale Position (Ankerpunkt) -->
+    <!-- Der Body definiert die globale Position (Ankerpunkt) für den Tisch -->
     <body name="table_tennis_table" pos="0 3 0">
       <!-- Die Tischplatte liegt relativ zum Body oben auf 0.76 m Höhe -->
       <geom name="table_top" type="box" pos="0 0 0.7475" size="1.37 0.7625 0.0125" rgba="0.1 0.3 0.1 1" />
@@ -28,7 +32,7 @@ xml = """
       <geom name="leg3" type="box" pos=" 1 -0.4 0.3675" size="0.03 0.03 0.3675" rgba="0.2 0.2 0.2 1" />
       <geom name="leg4" type="box" pos="-1 -0.4 0.3675" size="0.03 0.03 0.3675" rgba="0.2 0.2 0.2 1" />
 
-      //Noch Replicates zu prüfen und pairs
+      <!-- Das Netz wird aus vielen dünnen Kordeln zusammengesetzt, die in einem unsichtbaren Kollisionskörper liegen -->
       <geom name="net_collision" type="box" pos="0 0 0.83625" size="0.01 0.891 0.07625" rgba="0 0 0 0" />
       <replicate count="8" offset="0 0 0.01964285714">
         <geom name="net_horizontal" type="capsule" fromto="0 -0.891 0.76 0 0.891 0.76"
@@ -38,20 +42,27 @@ xml = """
         <geom name="net_vertical" type="capsule" fromto="0 -0.891 0.76 0 -0.891 0.8975"
             size="0.0012" material="net_cord_mat" contype="0" conaffinity="0" />
       </replicate>
+      
+      <!-- Die obere Kante des Netzes wird als dünne Platte dargestellt -->
       <geom name="net_top_tape" type="box" pos="0 0 0.905" size="0.0015 0.891 0.0075"
         rgba="0.88 0.87 0.82 1" contype="0" conaffinity="0" />
-      <geom name="net_post_left" type="box" pos="0 0.903 0.83625" size="0.012 0.012 0.07625"
+      
+      <!-- Die Pfosten des Netzes werden als dünne Boxen dargestellt -->
+      <geom name="net_post_left" type="cylinder" pos="0 0.903 0.83625" size="0.012 0.07625"
         material="net_post_mat"/>
-      <geom name="net_post_right" type="box" pos="0 -0.903 0.83625" size="0.012 0.012 0.07625"
+      <geom name="net_post_right" type="cylinder" pos="0 -0.903 0.83625" size="0.012 0.07625"
         material="net_post_mat" />
 
     </body>
+
+    <!-- Der Ball wird als Body mit einem Freejoint definiert, damit er sich frei bewegen kann -->
     <body name="table_tennis_ball_body" pos="1 3 1.5" >
       <freejoint/>
       <geom name="table_tennis_ball_geom" type="sphere" size="0.02" rgba="1 0.6471 0 1" mass="0.0027" />
     </body>
   </worldbody>
 
+  <!-- Kontaktparameter für die Kollisionen zwischen Ball und Tisch, Netz und Pfosten -->
   <contact>
   <pair geom1="table_top" geom2="table_tennis_ball_geom"
         solref="0.001 0.05"
