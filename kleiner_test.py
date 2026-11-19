@@ -8,11 +8,13 @@ xml = """
     <texture name="grid_tex" type="2d" builtin="checker" width="512" height="512" 
              rgb1="0.2 0.3 0.4" rgb2="0.1 0.15 0.2" />
     <material name="grid_mat" texture="grid_tex" texrepeat="1 1" texuniform="true" reflectance="0" />
+    <material name="net_cord_mat" rgba="0.92 0.92 0.9 1" shininess="0.15" />
+    <material name="net_post_mat" rgba="0.18 0.19 0.2 1" specular="0.1" shininess="0.1" />
   </asset>
 
   <worldbody>
     <light directional="true" diffuse="0.8 0.8 0.8" pos="0 0 3" dir="0 0 -1" />
-    <camera name="closeup" pos="0 0 2.5" xyaxes="1 0 0 0 1 2"/>
+    <camera name="closeup" pos="-3 1.5 2.2" xyaxes="0.4472 -0.8944 0 0.3368 0.1684 0.9262"/>
     <geom name="floor" type="plane" size="0 0 0.25" material="grid_mat" condim="3" />
 
     <!-- Der Body definiert die globale Position (Ankerpunkt) -->
@@ -26,6 +28,23 @@ xml = """
       <geom name="leg3" type="box" pos=" 1 -0.4 0.3675" size="0.03 0.03 0.3675" rgba="0.2 0.2 0.2 1" />
       <geom name="leg4" type="box" pos="-1 -0.4 0.3675" size="0.03 0.03 0.3675" rgba="0.2 0.2 0.2 1" />
 
+      //Noch Replicates zu prüfen und pairs
+      <geom name="net_collision" type="box" pos="0 0 0.83625" size="0.01 0.891 0.07625" rgba="0 0 0 0" />
+      <replicate count="8" offset="0 0 0.01964285714">
+        <geom name="net_horizontal" type="capsule" fromto="0 -0.891 0.76 0 0.891 0.76"
+            size="0.0012" material="net_cord_mat" contype="0" conaffinity="0" />
+      </replicate>
+      <replicate count="92" offset="0 0.01958241758 0">
+        <geom name="net_vertical" type="capsule" fromto="0 -0.891 0.76 0 -0.891 0.8975"
+            size="0.0012" material="net_cord_mat" contype="0" conaffinity="0" />
+      </replicate>
+      <geom name="net_top_tape" type="box" pos="0 0 0.905" size="0.0015 0.891 0.0075"
+        rgba="0.88 0.87 0.82 1" contype="0" conaffinity="0" />
+      <geom name="net_post_left" type="box" pos="0 0.903 0.83625" size="0.012 0.012 0.07625"
+        material="net_post_mat"/>
+      <geom name="net_post_right" type="box" pos="0 -0.903 0.83625" size="0.012 0.012 0.07625"
+        material="net_post_mat" />
+
     </body>
     <body name="table_tennis_ball_body" pos="1 3 1.5" >
       <freejoint/>
@@ -38,6 +57,18 @@ xml = """
         solref="0.001 0.05"
         solimp="0.99 0.999 0.0001 0.5 2"
         friction="0.15 0.005 0.0001" />
+    <pair geom1="net_collision" geom2="table_tennis_ball_geom"
+      solref="0.01 1"
+      solimp="0.9 0.95 0.001 0.5 2"
+      friction="0.2 0.005 0.0001" />
+    <pair geom1="net_post_left" geom2="table_tennis_ball_geom"
+      solref="0.001 0.05"
+      solimp="0.99 0.999 0.0001 0.5 2"
+      friction="0.2 0.005 0.0001" />
+    <pair geom1="net_post_right" geom2="table_tennis_ball_geom"
+      solref="0.001 0.05"
+      solimp="0.99 0.999 0.0001 0.5 2"
+      friction="0.2 0.005 0.0001" />
   </contact>
 </mujoco>
 """
@@ -51,7 +82,7 @@ joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "table_tennis_bal
 qvel_adr = model.jnt_dofadr[joint_id]
 
 # Setzt exakt die 3 linearen und 3 Winkelgeschwindigkeiten des Balls:
-data.qvel[qvel_adr : qvel_adr + 3] = [0, 0, 0]  # vx, vy, vz
+data.qvel[qvel_adr : qvel_adr + 3] = [-2.5, 0, 0]  # vx, vy, vz
 data.qvel[qvel_adr + 3 : qvel_adr + 6] = [0.0, -70.0, 100.0]  # wx, wy, wz
 
 duration = 3.8  # (seconds)
@@ -59,11 +90,12 @@ framerate = 60  # (Hz)
 
 # Simulate and display video.
 frames = []
-with mujoco.Renderer(model) as renderer:
+with mujoco.Renderer(model, height=480, width=640) as renderer:
     while data.time < duration:
         mujoco.mj_step(model, data)
         if len(frames) < data.time * framerate:
             renderer.update_scene(data, camera="closeup")
+            renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = 0
             pixels = renderer.render()
             frames.append(pixels)
 
