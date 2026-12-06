@@ -91,8 +91,8 @@ xml = """
       3. Torsion, 4. Wälzreibung x, 5. Wälzreibung y.
          Bei condim="3" sind nur die ersten beiden Werte wirksam; die übrigen sind 0. -->
     <pair geom1="table_top" geom2="table_tennis_ball_geom"
-        solref="0.001 0.05"
-        solimp="0.99 0.999 0.0001 0.5 2"
+        solref="0.004 0.024"
+        solimp="0.95 0.999 0.0005 0.5 2"
         friction="0.15 0.15 0 0 0" />
     <pair geom1="net_collision" geom2="table_tennis_ball_geom"
       solref="0.01 1"
