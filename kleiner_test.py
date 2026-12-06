@@ -149,7 +149,7 @@ data.qvel[qvel_adr + 3 : qvel_adr + 6] = [0.0, -70.0, 100.0]  # wx, wy, wz
 paddle_body_id = mujoco.mj_name2id(
     model, mujoco.mjtObj.mjOBJ_BODY, "table_tennis_paddle"
 )
-paddle_velocity = np.zeros(6)
+
 
 # Fallbacks für Position, Geschwindigkeit, Rotation, Rotationsgeschwindigkeit, wenn nicht durch set_paddle_target gesetzt
 paddle_target_position = np.array([0.0, 0.0, 0.0])
@@ -167,7 +167,7 @@ MAX_PADDLE_ANGULAR_SPEED = 20.0
 
 # Die folgenden Verstärkungsfaktoren bestimmen, wie stark der Schläger auf Abweichungen von der Zielpose reagiert.
 POSITION_TO_VELOCITY_GAIN = 4.0
-VELOCITY_TO_FORCE_GAIN = 8.0
+VELOCITY_TO_ACCELERATION_GAIN = 45.0
 ANGLE_TO_ANGULAR_SPEED_GAIN = 4.0
 ANGULAR_SPEED_TO_TORQUE_GAIN = 0.05
 
@@ -274,6 +274,10 @@ set_paddle_target(
     angles_deg=[-90.0, 0.0, 0.0],
 )
 
+# Masse und Geschwindigkeit für weitere Operationen speichern
+paddle_mass = model.body_mass[paddle_body_id]
+paddle_velocity = np.zeros(6)
+
 # Data aktualisieren (Tischtennisball & -schläger)
 mujoco.mj_forward(model, data)
 
@@ -303,13 +307,15 @@ with mujoco.Renderer(model, height=480, width=640) as renderer:
             ),  # Abhängig von Distanz zum Ziel weitere Geschwindigkeit
             MAX_PADDLE_SPEED,  # Begrenzung der Geschwindigkeit
         )
+        desired_acceleration = VELOCITY_TO_ACCELERATION_GAIN * (
+            desired_velocity - linear_velocity
+        )  # Abhängig von Differenz zwischen gewünschter und aktueller Geschwindigkeit
         force = limit_vector_norm(
-            VELOCITY_TO_FORCE_GAIN
+            paddle_mass
             * (
-                desired_velocity - linear_velocity
-            )  # Abhängig von Differenz zwischen gewünschter und aktueller Geschwindigkeit
-            - model.body_mass[paddle_body_id]
-            * model.opt.gravity,  # Abzug der Schwerkraft
+                desired_acceleration
+                - model.opt.gravity  # Abhängig von Differenz zwischen gewünschter und aktueller Beschleunigung
+            ),  # Kraft = Masse * (Wunschbeschleunigung - Schwerkraft)
             MAX_PADDLE_FORCE,  # Begrenzung der Kraft
         )
 
