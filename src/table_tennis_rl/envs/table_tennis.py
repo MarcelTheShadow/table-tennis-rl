@@ -1,10 +1,11 @@
 import gymnasium as gym
+import gymnasium.spaces as spaces
+import numpy as np
 
 
 class TableTennisEnv(gym.Env):
     metadata = {"render_modes": ["human"], "render_fps": 60}
 
-    # Ab hier für table-tennis-rl wieder konfigurieren
     def __init__(self, render_mode=None):
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
             raise ValueError(
@@ -13,28 +14,30 @@ class TableTennisEnv(gym.Env):
             )
         self.render_mode = render_mode
 
-        # Agent-Observation nur Position auf xy-Ebene
-        agent_observation_space = spaces.Box(
-            low=-1,
-            high=1,
-            shape=(2,),
-            dtype=np.float64,  # intern int64, aber für VecNormalize float64 NOTWENDIG
+        # Paddle-Observation (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
+        # Maximale Geschwindigkeit 8m/s und Rotation 20 rad/s ist hardcoded
+        paddle_observation_space = spaces.Box(
+            low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
+            high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
+            dtype=np.float64,
         )
 
-        # Target-Observation enthält Position sowie Geschwindigkeit des Balls in xyz-Raum
-        target_observation_space = spaces.Box(
-            low=np.array([-1, -1, 0, -1, -1, -1]),
-            high=np.array([1, 1, 1, 1, 1, 0]),
+        # Ball-Observation (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_vel_x, rot_vel_y, rot_vel_z)
+        # Maximale Geschwindigkeit 16m/s ist empirisch überlegt (bei maximaler force in eine richtung kam ~15.36 m/s raus, dann noch Puffer für Kollision mit starkem Abprall)
+        ball_observation_space = spaces.Box(
+            low=np.array([-3, -2, 0, -30, -30, -30, -500, -500, -500]),
+            high=np.array([3, 2, 3, 30, 30, 30, 500, 500, 500]),
             dtype=np.float64,
         )
 
         self.observation_space = spaces.Dict(
             {
-                "agent": agent_observation_space,
-                "target": target_observation_space,
+                "agent": paddle_observation_space,
+                "target": ball_observation_space,
             }
         )
 
+        # Ab hier für table-tennis-rl wieder konfigurieren
         # Agent kann sich von -8 bis 8 in x und y Richtung bewegen, daher 17 mögliche Aktionen in jeder Richtung
         self.action_space = spaces.MultiDiscrete([self.ACTION_SIZE, self.ACTION_SIZE])
 

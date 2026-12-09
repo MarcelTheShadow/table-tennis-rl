@@ -21,13 +21,13 @@ xml = """
 
   <worldbody>
     <!-- Lichtquelle, Kamera und Boden-->
-    <light directional="true" diffuse="0.8 0.8 0.8" pos="0 0 3" dir="0 0 -1" />
-    <camera name="abc" pos="-3 1.5 2.2" xyaxes="0.4472 -0.8944 0 0.3368 0.1684 0.9262"/>
-    <camera name="closeup" pos="1 1 2.5" xyaxes="1 0.2 0 0 1 2"/>
+    <light directional="true" diffuse="0.8 0.8 0.8" pos="0 -3 3" dir="0 0 -1" />
+    <camera name="abc" pos="-3 -1.5 2.2" xyaxes="0.4472 -0.8944 0 0.3368 0.1684 0.9262"/>
+    <camera name="closeup" pos="1 -2 2.5" xyaxes="1 0.2 0 0 1 2"/>
     <geom name="floor" type="plane" size="0 0 0.25" material="grid_mat" condim="3" />
 
     <!-- Der Body definiert die globale Position (Ankerpunkt) für den Tisch -->
-    <body name="table_tennis_table" pos="0 3 0">
+    <body name="table_tennis_table" pos="0 0 0">
       <!-- Die Tischplatte liegt relativ zum Body oben auf 0.76 m Höhe -->
       <geom name="table_top" type="box" pos="0 0 0.7475" size="1.37 0.7625 0.0125" rgba="0.1 0.3 0.1 1" />
 
@@ -61,13 +61,13 @@ xml = """
     </body>
 
     <!-- Der Ball wird als Body mit einem Freejoint definiert, damit er sich frei bewegen kann -->
-    <body name="table_tennis_ball_body" pos="0.5 3.1 1.5" >
+    <body name="table_tennis_ball_body" pos="0.5 0.1 1.5" >
       <freejoint name="table_tennis_ball_joint" />
       <geom name="table_tennis_ball_geom" type="sphere" size="0.02" rgba="1 0.6471 0 1" mass="0.0027" />
     </body>
 
     <!-- Typisches Blattmaß 150 x 157 mm; ITTF-seitig ist kein festes Maximalmaß vorgeschrieben. -->
-    <body name="table_tennis_paddle" pos="0.82 3 1.48">
+    <body name="table_tennis_paddle" pos="0.82 0 1.48">
       <freejoint name="table_tennis_paddle_joint" />
       <!-- Typisches ovales Blatt; Holzblatt 6 mm, je Seite 2 mm Belag. -->
       <geom name="paddle_blade_wood" type="ellipsoid" pos="0 0 0"
@@ -269,7 +269,7 @@ def set_paddle_target(
 
 # Beispiel: Zielpose in Metern und Winkel in Grad; Geschwindigkeiten in m/s und rad/s.
 set_paddle_target(
-    position=[0.5, 3.2, 1.28],
+    position=[0.5, 0.2, 1.28],
     velocity=[-2.0, 0.0, 0.0],
     angles_deg=[-90.0, 0.0, 0.0],
 )
