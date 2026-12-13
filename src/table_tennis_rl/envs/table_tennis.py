@@ -4,7 +4,7 @@ import numpy as np
 
 
 class TableTennisEnv(gym.Env):
-    metadata = {"render_modes": ["human"], "render_fps": 60}
+    metadata = {"render_modes": ["video, human"], "render_fps": 60}
 
     def __init__(self, render_mode=None):
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
