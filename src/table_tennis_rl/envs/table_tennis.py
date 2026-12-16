@@ -1,10 +1,11 @@
 import gymnasium as gym
 import gymnasium.spaces as spaces
 import numpy as np
+from .mujoco_simulation import mujocoSimulation
 
 
 class TableTennisEnv(gym.Env):
-    metadata = {"render_modes": ["video, human"], "render_fps": 60}
+    metadata = {"render_modes": ["video", "human"], "render_fps": 60}
 
     def __init__(self, render_mode=None):
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
@@ -15,67 +16,98 @@ class TableTennisEnv(gym.Env):
         self.render_mode = render_mode
 
         # Paddle-Observation (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
+
+        # (pos_x, pos_y, pos_z) = Position im 3D-Raum
+        # (vel_x, vel_y, vel_z) = Geschwindigkeiten im 3D-Raum
+        # (rot_w, rot_x, rot_y, rot_z) = Rotation im Format Quaternion
+        # rot_vel_x, rot_vel_y, rot_vel_z = Winkelgeschwindigkeiten in die 3 Rotationsrichtungen
+
         # Maximale Geschwindigkeit 8m/s und Rotation 20 rad/s ist hardcoded
+
+        # Eigentliche low- und high-Werte:
+        # low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
+        # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
         paddle_observation_space = spaces.Box(
-            low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
-            high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
-            dtype=np.float64,
+            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            dtype=np.float32,
         )
 
         # Ball-Observation (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_vel_x, rot_vel_y, rot_vel_z)
-        # Maximale Geschwindigkeit 16m/s ist empirisch überlegt (bei maximaler force in eine richtung kam ~15.36 m/s raus, dann noch Puffer für Kollision mit starkem Abprall)
+
+        # Eigentliche low- und high-Werte:
+        # low=np.array([-3, -2, 0, -30, -30, -30, -500, -500, -500]),
+        # high=np.array([3, 2, 3, 30, 30, 30, 500, 500, 500]),
+
+        # Maximale Geschwindigkeit 30m/s ==> Beim Experimentieren mit maximaler force in eine richtung kam ~15.36 m/s raus, dann noch Puffer für Kollision mit starkem Abprall und 30m/s scheint realistisch
+        # Maximale Ballrotation 500 rad/s ==> Erscheint für Spin zunächst ausreichend, könnte noch erhöht werden, falls nötig
         ball_observation_space = spaces.Box(
-            low=np.array([-3, -2, 0, -30, -30, -30, -500, -500, -500]),
-            high=np.array([3, 2, 3, 30, 30, 30, 500, 500, 500]),
-            dtype=np.float64,
+            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            dtype=np.float32,
         )
 
         self.observation_space = spaces.Dict(
             {
-                "agent": paddle_observation_space,
-                "target": ball_observation_space,
+                "ball": ball_observation_space,
+                "paddle": paddle_observation_space,
             }
         )
 
-        # Ab hier für table-tennis-rl wieder konfigurieren
-        # Agent kann sich von -8 bis 8 in x und y Richtung bewegen, daher 17 mögliche Aktionen in jeder Richtung
-        self.action_space = spaces.MultiDiscrete([self.ACTION_SIZE, self.ACTION_SIZE])
-
-        # Plot-Referenzen werden erst beim ersten Rendern angelegt.
-        self.fig = None
-        self.ax_field = None
-        self.ax_scale = None
-        self.scatter_pt = None
-        self.circle_patch = None
-        self.scatter_z = None
-        self._last_render_time = None
-
-    # Castet implizit von int64 zu float64, was für VecNormalize notwendig ist!!
-    def _get_obs(self):
-        agent_position = self.paddle_position / self.FIELD_LIMIT
-        ball_position = self.ball_position[:2] / self.FIELD_LIMIT
-        ball_height = self.ball_position[2] / self.MAX_INITIAL_HEIGHT
-        ball_velocity = self.ball_velocity[:2] / self.MAX_HORIZONTAL_VELOCITY
-        vertical_velocity = -self.ball_velocity[2] / (
-            self.GRAVITY * self.MAX_FALL_STEPS
+        # Eigentliche low- und high-Werte:
+        # low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
+        # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
+        # Ziel des Schlägers setzen (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
+        self.action_space = spaces.Box(
+            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            dtype=np.float32,
         )
 
-        target_observation = np.concatenate(
-            (
-                ball_position,
-                [ball_height],
-                ball_velocity,
-                [vertical_velocity],
-            )
+        self.sim = mujocoSimulation()
+
+    def _get_obs(self):
+
+        # Aktuellen Schläger-Zustand auslesen
+        paddle_pos, paddle_vel, paddle_rot, paddle_ang_vel = self.sim.get_paddle_state()
+
+        # Auf Werte [-1;1] normalisieren
+        norm_paddle_vel = paddle_vel / 8
+        norm_paddle_rot = paddle_rot
+        norm_paddle_ang_vel = paddle_ang_vel / 20
+
+        # Bei Position muss je nach Dimension des Raums dividiert werden, um [-1;1] zu erreichen
+        norm_paddle_pos = paddle_pos / np.array([4.0, 3.0, 4.0])
+
+        norm_paddle_observation = np.concatenate(
+            (norm_paddle_pos, norm_paddle_vel, norm_paddle_rot, norm_paddle_ang_vel),
+            dtype=np.float32,
+        )
+
+        # Aktuellen Ball-Zustand auslesen
+        ball_pos, ball_vel, ball_ang_vel = self.sim.get_ball_state()
+
+        # Auf Werte [-1;1] normalisieren
+        norm_ball_vel = ball_vel / 30
+        norm_ball_ang_vel = ball_ang_vel / 500
+
+        # Bei Position muss je nach Dimension des Raums dividiert werden, um [-1;1] zu erreichen
+        norm_ball_pos = ball_pos / np.array([3.0, 2.0, 3.0])
+
+        norm_ball_observation = np.concatenate(
+            (norm_ball_pos, norm_ball_vel, norm_ball_ang_vel),
+            dtype=np.float32,
         )
 
         return {
-            "agent": agent_position,
-            "target": target_observation,
+            "ball": norm_ball_observation,
+            "paddle": norm_paddle_observation,
         }
 
     def _get_info(self):
         return {}
+
+        # Ab hier für table-tennis-rl wieder konfigurieren
 
     def reset(self, seed=None, options=None):
         # Setze den Zufallszahlengenerator zurück

@@ -12,6 +12,35 @@ def _limit_vector_norm(vector, maximum):
     return vector
 
 
+def _validate_3d_vectors(**targets):
+    vectors = {}
+    for name, value in targets.items():
+        vector = np.asarray(value, dtype=float)
+        if vector.shape != (3,) or not np.all(np.isfinite(vector)):
+            raise ValueError(f"{name} must contain three finite numbers.")
+        vectors[name] = vector
+    return vectors
+
+
+# Prüft die Eingaben für Schläger-Zustand/-Ziel sowie Ball-Zustand und normiert das Rotations-Quaternion [w, x, y, z].
+def _validate_paddle_inputs(position, velocity, rotation, angular_velocity):
+    vectors = _validate_3d_vectors(
+        position=position, velocity=velocity, angular_velocity=angular_velocity
+    )
+
+    quaternion = np.asarray(rotation, dtype=float)
+    if quaternion.shape != (4,) or not np.all(
+        np.isfinite(quaternion)
+    ):  # Validierung für Quaternion ausgelagert, weil es hier 4 statt 3 Werte im Array sind
+        raise ValueError("rotation must contain four finite numbers [w, x, y, z].")
+    quat_norm = np.linalg.norm(quaternion)
+    if quat_norm < 1e-12:
+        raise ValueError("rotation quaternion must have a non-zero norm.")
+    vectors["rotation"] = quaternion / quat_norm
+
+    return vectors
+
+
 # Kombiniert zwei 3D-Drehungen zu einer Gesamtdrehung (erst right, dann left).
 def _quaternion_multiply(left, right):
     left_scalar, left_vector = (
@@ -311,19 +340,9 @@ class mujocoSimulation:
     def set_ball_state(self, position, velocity, angular_velocity):
 
         # Über alle Eingabewerte iterieren und Eingabeformat prüfen
-        targets = {
-            "position": position,
-            "velocity": velocity,
-            "angular_velocity": angular_velocity,
-        }
-        vectors = {}
-        for name, value in targets.items():
-            vector = np.asarray(value, dtype=float)  # Umwandlung in float-Array
-            if vector.shape != (3,) or not np.all(
-                np.isfinite(vector)
-            ):  # Prüfung auf 3-Tupel mit endlichen Werten
-                raise ValueError(f"{name} must contain three finite numbers.")
-            vectors[name] = vector
+        vectors = _validate_3d_vectors(
+            position=position, velocity=velocity, angular_velocity=angular_velocity
+        )
 
         # Adressen zur Manipulation von Position und Geschwindigkeiten
         qpos_adr = self.model.jnt_qposadr[self.ball_joint_id]
@@ -362,35 +381,17 @@ class mujocoSimulation:
         return position, velocity, rotation, angular_velocity
 
     def set_paddle_state(self, position, velocity, rotation, angular_velocity):
-        # Über alle Eingabewerte iterieren und Format prüfen
-        targets = {
-            "position": position,
-            "velocity": velocity,
-            "rotation": rotation,
-            "angular_velocity": angular_velocity,
-        }
-        vectors = {}
-        for name, value in targets.items():
-            vector = np.asarray(value, dtype=float)  # Umwandlung in float-Array
-            if vector.shape != (3,) or not np.all(
-                np.isfinite(vector)
-            ):  # Prüfung auf 3-Tupel mit endlichen Werten
-                raise ValueError(f"{name} must contain three finite numbers.")
-            vectors[name] = vector
+        vectors = _validate_paddle_inputs(
+            position, velocity, rotation, angular_velocity
+        )
 
         # Adressen zur Manipulation von Position und Geschwindigkeiten
         qpos_adr = self.model.jnt_qposadr[self.paddle_joint_id]
         qvel_adr = self.model.jnt_dofadr[self.paddle_joint_id]
 
-        # Setzt die Schläger-Position
+        # Setzt die Schläger-Position und -Rotation (Quaternion [w, x, y, z])
         self.data.qpos[qpos_adr : qpos_adr + 3] = vectors["position"]
-
-        # Setzt die Schläger-Rotation
-        rotation_quaternions = np.empty(4)
-        mujoco.mju_euler2Quat(
-            rotation_quaternions, np.deg2rad(vectors["rotation"]), "xyz"
-        )
-        self.data.qpos[qpos_adr + 3 : qpos_adr + 7] = rotation_quaternions
+        self.data.qpos[qpos_adr + 3 : qpos_adr + 7] = vectors["rotation"]
 
         # Setzt exakt die 3 linearen und 3 Winkelgeschwindigkeiten des Schlägers:
         self.data.qvel[qvel_adr : qvel_adr + 3] = vectors["velocity"]  # vx, vy, vz
@@ -406,25 +407,12 @@ class mujocoSimulation:
         self,
         position,  # MUSS angegeben werden, sonst Fehler
         velocity=(0.0, 0.0, 0.0),  # Fallback-Werte
-        rotation=(0.0, 0.0, 0.0),
+        rotation=(1.0, 0.0, 0.0, 0.0),  # Identitäts-Quaternion [w, x, y, z]
         angular_velocity=(0.0, 0.0, 0.0),
     ):
-
-        # Über alle Eingabewerte iterieren und Format prüfen
-        targets = {
-            "position": position,
-            "velocity": velocity,
-            "rotation": rotation,
-            "angular_velocity": angular_velocity,
-        }
-        vectors = {}
-        for name, value in targets.items():
-            vector = np.asarray(value, dtype=float)  # Umwandlung in float-Array
-            if vector.shape != (3,) or not np.all(
-                np.isfinite(vector)
-            ):  # Prüfung auf 3-Tupel mit endlichen Werten
-                raise ValueError(f"{name} must contain three finite numbers.")
-            vectors[name] = vector
+        vectors = _validate_paddle_inputs(
+            position, velocity, rotation, angular_velocity
+        )
 
         # Gültige Werte setzen für Schläger-Ziel
         self.paddle_target_position = vectors["position"].copy()
@@ -435,10 +423,7 @@ class mujocoSimulation:
             vectors["angular_velocity"],
             self.MAX_PADDLE_ANGULAR_SPEED,
         )  # Begrenzung der Winkelgeschwindigkeit
-        self.paddle_target_quaternion = np.empty(4)
-        mujoco.mju_euler2Quat(
-            self.paddle_target_quaternion, np.deg2rad(vectors["rotation"]), "xyz"
-        )  # Umwandlung der Eulerwinkel in Quaternionen
+        self.paddle_target_quaternion = vectors["rotation"].copy()
 
     # Lasse Simulation für eine bestimmte Zeit laufen
     def simulate(self, time_until_next_action):
