@@ -1,5 +1,6 @@
 import mujoco
 import numpy as np
+import time
 
 ## Hilfsfunktionen
 
@@ -292,6 +293,8 @@ class mujocoSimulation:
         # Fürs Rendering
         self.renderer = None
         self.viewer = None
+        self.next_frame_time = 0.0
+        self.viewer_start_wall = None
 
     def _reset_paddle_target(self):
         position, velocity, rotation, angular_velocity = self.get_paddle_state()
@@ -317,6 +320,8 @@ class mujocoSimulation:
         mujoco.mj_forward(self.model, self.data)
         self._reset_paddle_target()
         self._reset_ball_contacts()
+        self.next_frame_time = 0.0
+        self.viewer_start_wall = None
 
     def get_ball_state(self):
         position = self.data.xpos[self.ball_body_id].copy()
@@ -430,8 +435,9 @@ class mujocoSimulation:
         self.paddle_target_quaternion = vectors["rotation"].copy()
 
     # Lasse Simulation für eine bestimmte Zeit laufen
-    def simulate(self, time_until_next_action):
+    def simulate(self, time_until_next_action, record_fps=None):
         current_time = self.data.time
+        frames = []
         while self.data.time < current_time + time_until_next_action:
             position, velocity, rotation, angular_velocity = (
                 self.get_paddle_state()
@@ -481,8 +487,21 @@ class mujocoSimulation:
             mujoco.mj_step(self.model, self.data)  # Simulationsschritt durchführen
             self._update_ball_contacts()
 
+            # Unabhängig von Action-Frequenz soll abhängig von Render-Frequenz ein Video erzeugt werden
+            if (
+                record_fps is not None and self.data.time >= self.next_frame_time
+            ):  # Prüfen, ob es wieder Zeit ist ein Frame fürs Video zu erzeugen
+                frames.append(self.render_frame())
+                self.next_frame_time += (
+                    1.0 / record_fps
+                )  # Erst nach x Zeit wieder neuen Frame erzeugen
+
+        return frames
+
     def _update_ball_contacts(self):
-        for i in range(self.data.ncon):
+        for i in range(
+            self.data.ncon
+        ):  # Prüfen ob von den bisherigen Berührungen eine mit dem Ball war
             contact = self.data.contact[i]
             if contact.geom1 == self.ball_geom_id:
                 other_geom = contact.geom2
@@ -491,6 +510,7 @@ class mujocoSimulation:
             else:
                 continue
 
+            # Prüfen, welcher der andere Kontakt war (Welche Tischhälfte? Mit dem Schläger?)
             if other_geom == self.floor_geom_id:
                 self.ball_hit_floor = True
             elif other_geom == self.table_top_geom_id:
@@ -503,7 +523,7 @@ class mujocoSimulation:
             elif other_geom == self.paddle_handle_wood_geom_id:
                 self.ball_hit_paddle_handle = True
 
-    def get_ball_contacts(self, reset=True):
+    def get_ball_contacts(self, reset=True):  # Zugriffsfunktion für Ballkontakte
         contacts = {
             "floor": self.ball_hit_floor,
             "own_table": self.ball_hit_own_table,
@@ -515,6 +535,7 @@ class mujocoSimulation:
             self._reset_ball_contacts()
         return contacts
 
+    # Einzelne Frames für ein Video speichern
     def render_frame(self, camera="closeup", width=640, height=480):
         if self.renderer is None:
             self.renderer = mujoco.Renderer(self.model, height=height, width=width)
@@ -522,12 +543,26 @@ class mujocoSimulation:
         self.renderer.update_scene(self.data, camera=camera)
         return self.renderer.render()
 
+    # Live-Ansicht der Simulation
     def render_human(self):
+        # Viewer initialisieren
         if self.viewer is None:
             import mujoco.viewer
 
             self.viewer = mujoco.viewer.launch_passive(self.model, self.data)
-        self.viewer.sync()
+            self.viewer_start_wall = None
+
+        # Echtzeitpunkt setzen zu dem die Simulation begonnen hat
+        if self.viewer_start_wall is None:
+            self.viewer_start_wall = time.perf_counter() - self.data.time
+
+        # Im laufenden Betrieb wird nur ab hier ausgeführt
+        # Falls die Simulation schneller berechnet wird als sie in der realen Zeit verläuft; sonst einfach so häufig es geht synchronisieren
+        remaining = (self.viewer_start_wall + self.data.time) - time.perf_counter()
+        if remaining > 0:
+            time.sleep(remaining)
+
+        self.viewer.sync()  # Mujoco-Simulation mit Werten aus self.data aktualisieren (Referenz aus Initialisierung)
 
     def close(self):
         if self.renderer is not None:
@@ -536,3 +571,4 @@ class mujocoSimulation:
         if self.viewer is not None:
             self.viewer.close()
             self.viewer = None
+        self.viewer_start_wall = None

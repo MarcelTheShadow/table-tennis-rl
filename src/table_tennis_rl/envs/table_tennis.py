@@ -1,7 +1,8 @@
+from .mujoco_simulation import mujocoSimulation
 import gymnasium as gym
 import gymnasium.spaces as spaces
 import numpy as np
-from .mujoco_simulation import mujocoSimulation
+import mediapy as media
 
 
 class TableTennisEnv(gym.Env):
@@ -14,8 +15,7 @@ class TableTennisEnv(gym.Env):
                 f"Expected one of {self.metadata['render_modes']} or None."
             )
         self.render_mode = render_mode
-        self.action_frequence = 30
-        self.render_frequence = 60  # Vergleiche mit medata render_fps = 60 oben
+        self.action_frequence = 30  # Unabhängig von medata render_fps = 60 oben; ggf. bei Training weiter zu konfigurieren
 
         # Paddle-Observation (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
 
@@ -80,18 +80,22 @@ class TableTennisEnv(gym.Env):
 
         self.sim = mujocoSimulation()
 
+        self.video_frames = []
+
     def _get_obs(self):
 
         # Aktuellen Schläger-Zustand auslesen
         paddle_pos, paddle_vel, paddle_rot, paddle_ang_vel = self.sim.get_paddle_state()
 
-        # Auf Werte [-1;1] normalisieren
-        norm_paddle_vel = paddle_vel / 8
-        norm_paddle_rot = paddle_rot
-        norm_paddle_ang_vel = paddle_ang_vel / 20
+        # Zunächst Auf Werte [-1;1] normalisieren und - wenn doch wegen Physik-Simulation Ausreißer auf [-1;1] beschränken
+        norm_paddle_vel = np.clip(paddle_vel / 8, -1.0, 1.0)
+        norm_paddle_rot = np.clip(paddle_rot, -1.0, 1.0)
+        norm_paddle_ang_vel = np.clip(paddle_ang_vel / 20, -1.0, 1.0)
 
         # Bei Position muss je nach Dimension des Raums dividiert werden, um [-1;1] zu erreichen
-        norm_paddle_pos = paddle_pos / np.array([4.0, 3.0, 4.0])
+        norm_paddle_pos = np.clip(
+            paddle_pos / np.array([4.0, 3.0, 4.0]), [-1.0, -1.0, 0.0], [1.0, 1.0, 1.0]
+        )
 
         norm_paddle_observation = np.concatenate(
             # Vereinfachte Observation:
@@ -104,12 +108,14 @@ class TableTennisEnv(gym.Env):
         # Aktuellen Ball-Zustand auslesen
         ball_pos, ball_vel, ball_ang_vel = self.sim.get_ball_state()
 
-        # Auf Werte [-1;1] normalisieren
-        norm_ball_vel = ball_vel / 30
-        norm_ball_ang_vel = ball_ang_vel / 500
+        # Zunächst Auf Werte [-1;1] normalisieren und - wenn doch wegen Physik-Simulation Ausreißer auf [-1;1] beschränken
+        norm_ball_vel = np.clip(ball_vel / 30, -1.0, 1.0)
+        norm_ball_ang_vel = np.clip(ball_ang_vel / 500, -1.0, 1.0)
 
         # Bei Position muss je nach Dimension des Raums dividiert werden, um [-1;1] zu erreichen
-        norm_ball_pos = ball_pos / np.array([3.0, 2.0, 3.0])
+        norm_ball_pos = np.clip(
+            ball_pos / np.array([3.0, 2.0, 3.0]), [-1.0, -1.0, 0.0], [1.0, 1.0, 1.0]
+        )
 
         norm_ball_observation = np.concatenate(
             # Vereinfachte Observation:
@@ -161,11 +167,17 @@ class TableTennisEnv(gym.Env):
         # observation = self._get_obs()
         info = self._get_info()
 
+        if self.render_mode == "video" and self.video_frames:
+            media.write_video(
+                "render-agent.mp4", self.video_frames, fps=self.metadata["render_fps"]
+            )
+            self.video_frames.clear()
+
         self.render()
 
         return observation, info
 
-# Ab hier für table-tennis-rl wieder konfigurieren
+    # Ab hier für table-tennis-rl wieder konfigurieren
     def step(self, action):
 
         if not self.action_space.contains(action):
@@ -173,15 +185,7 @@ class TableTennisEnv(gym.Env):
                 f"Invalid action {action!r}. Expected {self.action_space}."
             )
 
-        # Eigentliche low- und high-Werte:
-        # low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
-        # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
-        # Ziel des Schlägers setzen (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
-        #       self.action_space = spaces.Box(
-        #          low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
-        #         high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
-        #        dtype=np.float32,
-        #   )
+        ## Tatsächliche Action ausführen
 
         self.sim.set_paddle_target(
             position=(action[0] * 4, action[1] * 3, action[2] * 4),
@@ -191,37 +195,48 @@ class TableTennisEnv(gym.Env):
             # angular_velocity=(action[10:13] * 20)
         )
 
+        # Je nach Render-Mode Simulation und Rendering abstimmen
         # Action-Frequenz != Video-Frequenz
+        # Eigentlich sollte diese Logik möglichst nur in render() sein, aufgrund der Unabhängigkeit von Action-Frequenz und Video-Frequenz ist dies aber nur für Live-Übertragung/"human" verwendet worden
         match self.render_mode:
-            case None:
+            case None | "human":
                 self.sim.simulate(1 / self.action_frequence)
             case "video":
-                
-                
-                    
-        
+                record_fps = self.metadata["render_fps"]
+                frames = self.sim.simulate(
+                    1 / self.action_frequence, record_fps=record_fps
+                )
+                if frames:
+                    self.video_frames.extend(frames)
 
-        # Prüfe, ob das Spiel vorbei ist (Ball hat den Boden erreicht)
-        terminated = bool(self.ball_position[2] <= 0)
+        ball_contacts = self.sim.get_ball_contacts()
+        current_ball_position = self.sim.get_ball_state()[0]
 
-        # Berechne die Belohnung basierend auf der Distanz zwischen Paddle und Ball
-        distance = np.linalg.norm(self.paddle_position - self.ball_position[:2])
-        if not terminated:
-            distance_delta = self.prev_distance - distance
-            reward = (
-                distance_delta * 0.01
-            )  # Theoretisch zwischen +3 und -3, aber eigentlich oszilliert es nicht so
-            self.prev_distance = distance
-        else:
-            self.ball_position[2] = (
-                0  # Setze die Höhe auf 0, um observation_space von 0 bis 1 zu halten
-            )
+        # Prüfe, ob die aktuelle Episode vorbei sein sollte
 
-            if distance <= self.PADDLE_RADIUS:
-                hit_quality = 1.0 - (distance / self.PADDLE_RADIUS)  # +5 bis +10
-                reward = 5.0 + 5.0 * hit_quality
-            else:
-                reward = -np.clip(distance / self.PADDLE_RADIUS, 1.0, 5.0)  # -1 bis -5
+        out_of_bounds = (
+            bool(abs(current_ball_position[0]) > 3)
+            or bool(abs(current_ball_position[1]) > 2)
+            or bool(abs(current_ball_position[2]) > 3)
+        )
+
+        terminated = (
+            ball_contacts["floor"] or ball_contacts["opponent_table"] or out_of_bounds
+        )
+
+        reward = 0.0
+        if ball_contacts[
+            "opponent_table"
+        ]:  # Absolutes Ziel: Gegnerische Platte treffen
+            reward += 100
+        if ball_contacts["paddle_handle"]:  # Regelbruch: Treffen mit dem Holzgriff
+            reward -= 100
+        if ball_contacts[
+            "paddle"
+        ]:  # Anreiz (kann verzerrend sein): Schläger trifft Ball
+            reward += 10
+        if out_of_bounds:  # Abneigung: Ball sollte nicht Spielumgebung verlassen
+            reward -= 10
 
         observation = self._get_obs()
         info = self._get_info()
@@ -231,120 +246,8 @@ class TableTennisEnv(gym.Env):
         return observation, reward, terminated, False, info
 
     def render(self):
-        if self.render_mode != "human":
-            return
-
-        # 1. Einmalige Initialisierung des Fensters beim ersten Aufruf
-        if self.fig is None:
-            plt.ion()  # Interaktiver Non-Blocking-Modus
-            self.fig, (self.ax_field, self.ax_scale) = plt.subplots(
-                nrows=1, ncols=2, figsize=(9, 6), gridspec_kw={"width_ratios": [3.5, 1]}
-            )
-
-            # --- 2D-Feld initialisieren ---
-            self.ax_field.set_xlim(-self.FIELD_LIMIT, self.FIELD_LIMIT)
-            self.ax_field.set_ylim(-self.FIELD_LIMIT, self.FIELD_LIMIT)
-            self.ax_field.set_aspect("equal")
-            self.ax_field.grid(True, linestyle="--", alpha=0.5)
-
-            self.scatter_pt = self.ax_field.scatter(
-                [self.ball_position[0]],
-                [self.ball_position[1]],
-                color="blue",
-                s=80,
-                zorder=3,
-                label="Target / Ziel",
-            )
-            self.circle_patch = Circle(
-                self.paddle_position,
-                self.PADDLE_RADIUS,
-                edgecolor="forestgreen",
-                facecolor="lightgreen",
-                alpha=0.6,
-                lw=1.5,
-                zorder=2,
-                label="Zielkreis (r=3)",
-            )
-            self.ax_field.add_patch(self.circle_patch)
-            self.ax_field.legend(
-                loc="lower left",
-                bbox_to_anchor=(0.0, 1.02, 1.0, 0.05),
-                mode="expand",
-                ncol=2,
-                borderaxespad=0,
-            )
-
-            # --- Skala initialisieren ---
-            x_pos, cap_w, zero_w = 0.0, 0.2, 0.3
-            self.ax_scale.plot(
-                [x_pos, x_pos],
-                [self.MIN_TERMINAL_HEIGHT, self.MAX_INITIAL_HEIGHT],
-                color="black",
-                lw=2,
-            )
-            self.ax_scale.plot(
-                [x_pos - cap_w, x_pos + cap_w],
-                [self.MIN_TERMINAL_HEIGHT, self.MIN_TERMINAL_HEIGHT],
-                color="black",
-                lw=2,
-            )
-            self.ax_scale.plot(
-                [x_pos - cap_w, x_pos + cap_w],
-                [self.MAX_INITIAL_HEIGHT, self.MAX_INITIAL_HEIGHT],
-                color="black",
-                lw=2,
-            )
-            self.ax_scale.plot(
-                [x_pos - zero_w, x_pos + zero_w], [0, 0], color="black", lw=2
-            )
-
-            self.scatter_z = self.ax_scale.scatter(
-                [x_pos],
-                [self.ball_position[2]],
-                color="red",
-                s=90,
-                zorder=3,
-                label="Z-Wert",
-            )
-            self.ax_scale.set_xlim(-1, 1)
-            self.ax_scale.set_ylim(
-                self.MIN_TERMINAL_HEIGHT - 10, self.MAX_INITIAL_HEIGHT + 10
-            )
-            self.ax_scale.set_xticks([])
-            self.ax_scale.set_yticks(
-                [self.MIN_TERMINAL_HEIGHT, 0, 50, 100, 150, self.MAX_INITIAL_HEIGHT]
-            )
-            self.ax_scale.grid(axis="y", linestyle=":", alpha=0.5)
-            self.ax_scale.legend(
-                loc="upper center",
-                bbox_to_anchor=(0.0, -0.06, 1.0, 0.05),
-                mode="expand",
-                borderaxespad=0,
-            )
-
-            self.fig.tight_layout()
-            plt.show(block=False)
-
-        # 2. In jedem Step nur Daten der bestehenden Artists aktualisieren
-        self.scatter_pt.set_offsets([self.ball_position[:2]])
-        self.circle_patch.set_center(self.paddle_position)
-        self.scatter_z.set_offsets([[0.0, self.ball_position[2]]])
-
-        # Event-Queue leeren und Frame rendern
-        self.fig.canvas.draw_idle()
-        self.fig.canvas.flush_events()
-
-        # Frame-Rate begrenzen, ohne die Zeit für das Zeichnen doppelt zu zählen.
-        current_time = time.perf_counter()
-        if self._last_render_time is not None:
-            frame_duration = 1 / self.metadata["render_fps"]
-            elapsed = current_time - self._last_render_time
-            time.sleep(max(0, frame_duration - elapsed))
-            current_time = time.perf_counter()
-        self._last_render_time = current_time
+        if self.render_mode == "human":
+            self.sim.render_human()
 
     def close(self):
-        if self.fig is not None:
-            plt.close(self.fig)
-            self.fig = None
-        self._last_render_time = None
+        self.sim.close()
