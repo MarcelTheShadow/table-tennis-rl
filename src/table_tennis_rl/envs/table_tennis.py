@@ -78,9 +78,11 @@ class TableTennisEnv(gym.Env):
             dtype=np.float32,
         )
 
-        self.hit_own_table = 0
-        # Ballkontakt mit Platte wird nur gezählt, wenn seit dem letzten Kontakt ca. 0.1 Sekunden (in der Simulation) vergangen ist, damit ein einzelner ballkontakt nicht zählt
-        self._last_own_table_hit_time = -1.0
+        self.hits_own_table = 0
+        self.hits_paddle = 0
+        # Ballkontakt mit Platte/Schläger wird nur gezählt, wenn seit dem letzten Kontakt ca. 0.1 Sekunden (in der Simulation) vergangen ist, damit ein einzelner ballkontakt nicht zählt
+        self.last_own_table_hit_time = -1.0
+        self.last_paddle_hit_time = -1.0
 
         self.sim = mujocoSimulation()
 
@@ -171,10 +173,12 @@ class TableTennisEnv(gym.Env):
         # observation = self._get_obs()
         info = self._get_info()
 
-        self.hit_own_table = 0
+        self.hits_own_table = 0
+        self.hits_paddle = 0
 
-        # Ballkontakt mit Platte wird nur gezählt, wenn seit dem letzten Kontakt ca. 0.1 Sekunden (in der Simulation) vergangen ist, damit ein einzelner ballkontakt nicht zählt
+        # Ballkontakt mit Platte/Schläger wird nur gezählt, wenn seit dem letzten Kontakt ca. 0.1 Sekunden (in der Simulation) vergangen ist, damit ein einzelner ballkontakt nicht zählt
         self.last_own_table_hit_time = -1.0
+        self.last_paddle_hit_time = -1.0
 
         if self.render_mode == "video" and self.video_frames:
             media.write_video(
@@ -229,32 +233,57 @@ class TableTennisEnv(gym.Env):
             or bool(abs(current_ball_position[2]) > 3)
         )
 
+        # Durch 0.1-Sekunden Cooldown werden echte Ball-Kontakte von einander unterschieden
         if ball_contacts["own_table"] and (
             self.sim.data.time - self.last_own_table_hit_time > 0.1
         ):
-            self.hit_own_table += 1
+            self.hits_own_table += 1
             self.last_own_table_hit_time = self.sim.data.time
+
+        # First und Second paddle hit braucht es, weil dies den Übergang von hits 0 -> 1 und 1 -> 2 einmalig trackt, anstat auf 1 oder 2 zu prüfen, was in versch. Steps der Fall ist
+        first_paddle_hit = False
+        second_paddle_hit = False
+        if ball_contacts["paddle"] and (
+            self.sim.data.time - self.last_paddle_hit_time > 0.1
+        ):
+            self.hits_paddle += 1
+            self.last_paddle_hit_time = self.sim.data.time
+
+            first_paddle_hit = self.hits_paddle == 1
+            second_paddle_hit = self.hits_paddle == 2
 
         terminated = (
             ball_contacts["floor"]
             or ball_contacts["opponent_table"]
             or out_of_bounds
-            or bool(self.hit_own_table >= 2)
+            or bool(self.hits_own_table >= 2)
         )
 
+        ball_position = self.sim.get_ball_state()[0]
+        paddle_position = self.sim.get_paddle_state()[0]
+
+        distance = np.linalg.norm(ball_position - paddle_position)
+
         reward = 0.0
-        if ball_contacts[
-            "opponent_table"
-        ]:  # Absolutes Ziel: Gegnerische Platte treffen
+        # Absolutes Ziel: Gegnerische Platte treffen
+        if ball_contacts["opponent_table"]:
             reward += 100
-        if ball_contacts["paddle_handle"]:  # Regelbruch: Treffen mit dem Holzgriff
-            reward -= 100
-        if ball_contacts[
-            "paddle"
-        ]:  # Anreiz (kann verzerrend sein): Schläger trifft Ball
-            reward += 10
-        if out_of_bounds:  # Abneigung: Ball sollte nicht Spielumgebung verlassen
+        # Regelbruch: Treffen mit dem Holzgriff
+        # if ball_contacts["paddle_handle"]:
+        #     reward -= 10
+        # Regelbruch: Ball sollte nicht Spielumgebung verlassen
+        if out_of_bounds:
             reward -= 10
+        # Regelbruch: Ball sollte nicht mehrfach vom Schläger getroffen werden
+        if second_paddle_hit:
+            reward -= 10
+        # Anreize können verzerrend wirken:
+        # Anreiz: Schläger trifft Ball (nur beim ersten Mal)
+        if first_paddle_hit:
+            reward += 10
+        # Anreiz: Schläger sollte sich vor erstem Ballkontakt annähern
+        if self.hits_paddle == 0:
+            reward -= distance / self.action_frequence
 
         observation = self._get_obs()
         info = self._get_info()
