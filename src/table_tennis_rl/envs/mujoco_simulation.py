@@ -357,6 +357,7 @@ class mujocoSimulation:
             "angular_velocity"
         ]  # wx, wy, wz
 
+        self._reset_paddle_target()
         # Data aktualisieren
         mujoco.mj_forward(self.model, self.data)
 
@@ -401,6 +402,9 @@ class mujocoSimulation:
 
         # Data aktualisieren
         mujoco.mj_forward(self.model, self.data)
+
+        # Schläger-Ziel neutralisieren
+        self._reset_paddle_target()
 
     # Zustand des Tischtennisschlägers setzen
     def set_paddle_target(

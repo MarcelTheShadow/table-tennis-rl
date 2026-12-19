@@ -14,6 +14,8 @@ class TableTennisEnv(gym.Env):
                 f"Expected one of {self.metadata['render_modes']} or None."
             )
         self.render_mode = render_mode
+        self.action_frequence = 30
+        self.render_frequence = 60  # Vergleiche mit medata render_fps = 60 oben
 
         # Paddle-Observation (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
 
@@ -28,8 +30,12 @@ class TableTennisEnv(gym.Env):
         # low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
         # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
         paddle_observation_space = spaces.Box(
-            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
-            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            # Vereinfachte Observation:
+            low=np.array([-1, -1, 0, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1]),
+            # Mit ganzer Observation:
+            # low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+            # high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
         )
 
@@ -42,8 +48,12 @@ class TableTennisEnv(gym.Env):
         # Maximale Geschwindigkeit 30m/s ==> Beim Experimentieren mit maximaler force in eine richtung kam ~15.36 m/s raus, dann noch Puffer für Kollision mit starkem Abprall und 30m/s scheint realistisch
         # Maximale Ballrotation 500 rad/s ==> Erscheint für Spin zunächst ausreichend, könnte noch erhöht werden, falls nötig
         ball_observation_space = spaces.Box(
-            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1]),
-            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            # Vereinfachte Observation:
+            low=np.array([-1, -1, 0, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1]),
+            # Mit ganzer Observation:
+            # low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1]),
+            # high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
         )
 
@@ -59,8 +69,12 @@ class TableTennisEnv(gym.Env):
         # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
         # Ziel des Schlägers setzen (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
         self.action_space = spaces.Box(
-            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
-            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            # Vereinfachte Action
+            low=np.array([-1, -1, 0]),
+            high=np.array([1, 1, 1]),
+            # Mit allen Action-Möglichkeiten:
+            # low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+            # high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
         )
 
@@ -80,7 +94,10 @@ class TableTennisEnv(gym.Env):
         norm_paddle_pos = paddle_pos / np.array([4.0, 3.0, 4.0])
 
         norm_paddle_observation = np.concatenate(
-            (norm_paddle_pos, norm_paddle_vel, norm_paddle_rot, norm_paddle_ang_vel),
+            # Vereinfachte Observation:
+            (norm_paddle_pos, norm_paddle_vel),
+            # Ganze Observation:
+            # (norm_paddle_pos, norm_paddle_vel, norm_paddle_rot, norm_paddle_ang_vel),
             dtype=np.float32,
         )
 
@@ -95,7 +112,10 @@ class TableTennisEnv(gym.Env):
         norm_ball_pos = ball_pos / np.array([3.0, 2.0, 3.0])
 
         norm_ball_observation = np.concatenate(
-            (norm_ball_pos, norm_ball_vel, norm_ball_ang_vel),
+            # Vereinfachte Observation:
+            (norm_ball_pos, norm_ball_vel),
+            # Ganze Observation:
+            # (norm_ball_pos, norm_ball_vel, norm_ball_ang_vel),
             dtype=np.float32,
         )
 
@@ -107,71 +127,79 @@ class TableTennisEnv(gym.Env):
     def _get_info(self):
         return {}
 
-        # Ab hier für table-tennis-rl wieder konfigurieren
-
     def reset(self, seed=None, options=None):
         # Setze den Zufallszahlengenerator zurück
         super().reset(seed=seed)
 
-        # Initialisierung der Ball- und Paddle-Positionen, Geschwindigkeiten und Beschleunigungen
-        self.ball_position = np.array(
-            [
-                0,
-                0,
-                self.np_random.integers(
-                    self.MIN_INITIAL_HEIGHT, self.MAX_INITIAL_HEIGHT + 1
-                ),
-            ],
-            dtype=np.int64,
-        )
-        self.ball_velocity = np.array(
-            [
-                self.np_random.integers(
-                    self.MIN_HORIZONTAL_VELOCITY,
-                    self.MAX_HORIZONTAL_VELOCITY + 1,
-                ),
-                self.np_random.integers(
-                    self.MIN_HORIZONTAL_VELOCITY,
-                    self.MAX_HORIZONTAL_VELOCITY + 1,
-                ),
-                0,
-            ],
-            dtype=np.int64,
-        )
-        self.ball_acceleration = np.array([0, 0, self.GRAVITY], dtype=np.int64)
+        # Setze das MuJoCo-Environment zurück (Positionen, Kräfte, Ball-Flags, Schläger-Ziel)
+        self.sim.reset()
 
-        self.paddle_position = np.array([0, 0], dtype=np.int64)
-
-        self.prev_distance = np.linalg.norm(
-            self.paddle_position - self.ball_position[:2]
+        # Initialisierung von Ball und Schläger (Position, Geschwindigkeit, Rotation, Rotationsgeschwindigkeit)
+        self.sim.set_ball_state(
+            position=(
+                0.5,
+                0.25,
+                1.5,
+                # self.np_random.uniform(-1.37, 1.37),
+                # self.np_random.uniform(-0.7625, 0.7625),
+                # self.np_random.uniform(1, 3),
+            ),
+            velocity=(0, 0, 0),  # Für erweitertes Training auch zufallsbasiert
+            angular_velocity=(0, 0, 0),
         )
 
+        self.sim.set_paddle_state(  # Für erweitertes Training auch zufallsbasiert
+            position=(1.5, 0, 0.9),
+            velocity=(0, 0, 0),
+            rotation=(1, 0, 0, 0),
+            angular_velocity=(0, 0, 0),
+        )
+
+        # Vereinfacht:
         observation = self._get_obs()
+        # Eigentliche Observation:
+        # observation = self._get_obs()
         info = self._get_info()
 
         self.render()
 
         return observation, info
 
+# Ab hier für table-tennis-rl wieder konfigurieren
     def step(self, action):
-        # Cast before subtraction: unsigned MultiDiscrete arrays would otherwise
-        # underflow for action values below ACTION_OFFSET.
-        action = np.asarray(action, dtype=np.int64)
+
         if not self.action_space.contains(action):
             raise ValueError(
                 f"Invalid action {action!r}. Expected {self.action_space}."
             )
 
-        # Update der Paddle-Position basierend auf der Aktion
-        self.paddle_position = np.clip(
-            self.paddle_position + action - self.ACTION_OFFSET,
-            -self.FIELD_LIMIT,
-            self.FIELD_LIMIT,
+        # Eigentliche low- und high-Werte:
+        # low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
+        # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
+        # Ziel des Schlägers setzen (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
+        #       self.action_space = spaces.Box(
+        #          low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+        #         high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+        #        dtype=np.float32,
+        #   )
+
+        self.sim.set_paddle_target(
+            position=(action[0] * 4, action[1] * 3, action[2] * 4),
+            # Als Vereinfachung zunächst ausgelassen:
+            # velocity=(action[3:6] * 8)
+            # rotation=action[6:10],
+            # angular_velocity=(action[10:13] * 20)
         )
 
-        # Update der Ball-Position und Geschwindigkeit basierend auf der Physik
-        self.ball_velocity += self.ball_acceleration
-        self.ball_position += self.ball_velocity
+        # Action-Frequenz != Video-Frequenz
+        match self.render_mode:
+            case None:
+                self.sim.simulate(1 / self.action_frequence)
+            case "video":
+                
+                
+                    
+        
 
         # Prüfe, ob das Spiel vorbei ist (Ball hat den Boden erreicht)
         terminated = bool(self.ball_position[2] <= 0)
