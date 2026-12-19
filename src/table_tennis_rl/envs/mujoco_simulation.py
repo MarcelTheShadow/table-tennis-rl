@@ -111,7 +111,7 @@ class mujocoSimulation:
         <worldbody>
             <!-- Lichtquelle, Kamera und Boden-->
             <light directional="true" diffuse="0.8 0.8 0.8" pos="0 -3 3" dir="0 0 -1" />
-            <camera name="abc" pos="-3 -1.5 2.2" xyaxes="0.4472 -0.8944 0 0.3368 0.1684 0.9262"/>
+            <camera name="alternative" pos="-3 -1.5 2.2" xyaxes="0.4472 -0.8944 0 0.3368 0.1684 0.9262"/>
             <camera name="closeup" pos="1 -2 2.5" xyaxes="1 0.2 0 0 1 2"/>
             <geom name="floor" type="plane" size="0 0 0.25" material="grid_mat" condim="3" />
 
@@ -536,7 +536,7 @@ class mujocoSimulation:
         return contacts
 
     # Einzelne Frames für ein Video speichern
-    def render_frame(self, camera="closeup", width=640, height=480):
+    def render_frame(self, camera="alternative", width=640, height=480):
         if self.renderer is None:
             self.renderer = mujoco.Renderer(self.model, height=height, width=width)
             self.renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = 0

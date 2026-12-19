@@ -78,6 +78,10 @@ class TableTennisEnv(gym.Env):
             dtype=np.float32,
         )
 
+        self.hit_own_table = 0
+        # Ballkontakt mit Platte wird nur gezählt, wenn seit dem letzten Kontakt ca. 0.1 Sekunden (in der Simulation) vergangen ist, damit ein einzelner ballkontakt nicht zählt
+        self._last_own_table_hit_time = -1.0
+
         self.sim = mujocoSimulation()
 
         self.video_frames = []
@@ -167,6 +171,11 @@ class TableTennisEnv(gym.Env):
         # observation = self._get_obs()
         info = self._get_info()
 
+        self.hit_own_table = 0
+
+        # Ballkontakt mit Platte wird nur gezählt, wenn seit dem letzten Kontakt ca. 0.1 Sekunden (in der Simulation) vergangen ist, damit ein einzelner ballkontakt nicht zählt
+        self.last_own_table_hit_time = -1.0
+
         if self.render_mode == "video" and self.video_frames:
             media.write_video(
                 "render-agent.mp4", self.video_frames, fps=self.metadata["render_fps"]
@@ -209,7 +218,7 @@ class TableTennisEnv(gym.Env):
                 if frames:
                     self.video_frames.extend(frames)
 
-        ball_contacts = self.sim.get_ball_contacts()
+        ball_contacts = self.sim.get_ball_contacts(reset=True)
         current_ball_position = self.sim.get_ball_state()[0]
 
         # Prüfe, ob die aktuelle Episode vorbei sein sollte
@@ -220,8 +229,17 @@ class TableTennisEnv(gym.Env):
             or bool(abs(current_ball_position[2]) > 3)
         )
 
+        if ball_contacts["own_table"] and (
+            self.sim.data.time - self.last_own_table_hit_time > 0.1
+        ):
+            self.hit_own_table += 1
+            self.last_own_table_hit_time = self.sim.data.time
+
         terminated = (
-            ball_contacts["floor"] or ball_contacts["opponent_table"] or out_of_bounds
+            ball_contacts["floor"]
+            or ball_contacts["opponent_table"]
+            or out_of_bounds
+            or bool(self.hit_own_table >= 2)
         )
 
         reward = 0.0
