@@ -19,8 +19,8 @@ def make_env():
 env = make_vec_env(make_env, n_envs=1)
 
 # Checkpoints, damit Training an letztem Vielfachen von 10.000 Steps weitermacht
-checkpoint_dir = Path("./checkpoints")
-checkpoints = list(checkpoint_dir.glob("ppo_table_tennis_*_steps.zip"))
+checkpoint_dir = Path("./checkpoints/paddle-positioning-static-start")
+checkpoints = list(checkpoint_dir.glob("train_*_steps.zip"))
 
 # Falls es schon Checkoints gibt
 if checkpoints:
@@ -41,11 +41,11 @@ else:
 checkpoint_callback = CheckpointCallback(
     save_freq=10_000,
     save_path=str(checkpoint_dir),
-    name_prefix="ppo_table_tennis",
+    name_prefix="train",
 )
 
 model.learn(
-    total_timesteps=1_000_000,
+    total_timesteps=500_000,
     callback=checkpoint_callback,
     reset_num_timesteps=reset_num_timesteps,  # Wenn Checkpoint vorhanden NICHT neu anfangen!!!
 )
