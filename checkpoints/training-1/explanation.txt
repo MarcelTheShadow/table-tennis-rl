@@ -1,0 +1,5 @@
+static starting positions for ball and paddle => next should be randomised
+enable paddle action for position, no rotation or velocity => hold for now
+no paddle handle penalty => activate
+distance minimization penalty => keep for now
+out of bounds penalty for all dimensions => disable
