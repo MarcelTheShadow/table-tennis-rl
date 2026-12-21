@@ -11,27 +11,8 @@ def make_env(render_mode=None):
 env = make_vec_env(make_env, n_envs=1)
 
 model = PPO.load(
-    "checkpoints/paddle-positioning-static-start/train_120000_steps", env=env
+    "checkpoints/paddle-positioning-static-start/train_190000_steps", env=env
 )
-
-# successful_count = 0
-
-# episode_count = 0
-# target_episodes = 100
-
-# obs = env.reset()
-# while episode_count < target_episodes:
-#     # deterministic=True wählt die beste Aktion statt Sampling
-#     action, _states = model.predict(obs, deterministic=True)
-#     obs, reward, dones, info = env.step(action)
-
-#     if dones[0]:
-#         episode_count += 1
-#         if reward[0] > 9:
-#             successful_count += 1
-
-# env.close()
-# print(f"Success rate: {successful_count/target_episodes * 100}%")
 
 env = make_vec_env(lambda: make_env(render_mode="human"), n_envs=1)
 

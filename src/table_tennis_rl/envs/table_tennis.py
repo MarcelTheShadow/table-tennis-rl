@@ -268,6 +268,7 @@ class TableTennisEnv(gym.Env):
         # Absolutes Ziel: Gegnerische Platte treffen
         if ball_contacts["opponent_table"]:
             reward += 100
+        # Alles außer dem Ziel kann verzerrend wirken bzw. ungeahnte Aktionen vom Agenten bedeuten ==> Möglichst genau und konkret hatlen!
         # Regelbruch: Treffen mit dem Holzgriff
         # if ball_contacts["paddle_handle"]:
         #     reward -= 10
@@ -277,7 +278,6 @@ class TableTennisEnv(gym.Env):
         # Regelbruch: Ball sollte nicht mehrfach vom Schläger getroffen werden
         if second_paddle_hit:
             reward -= 10
-        # Anreize können verzerrend wirken:
         # Anreiz: Schläger trifft Ball (nur beim ersten Mal)
         if first_paddle_hit:
             reward += 10
