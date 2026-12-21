@@ -149,19 +149,26 @@ class TableTennisEnv(gym.Env):
         # Initialisierung von Ball und Schläger (Position, Geschwindigkeit, Rotation, Rotationsgeschwindigkeit)
         self.sim.set_ball_state(
             position=(
-                0.5,
-                0.25,
-                1.5,
-                # self.np_random.uniform(-1.37, 1.37),
-                # self.np_random.uniform(-0.7625, 0.7625),
-                # self.np_random.uniform(1, 3),
+                # Soll irgendwo auf dem Tisch liegen, Sicherheitsabstand zu Kanten und Netz
+                self.np_random.uniform(0.3, 1.3),
+                self.np_random.uniform(-0.7, 0.7),
+                self.np_random.uniform(1.4, 2.5),
             ),
             velocity=(0, 0, 0),  # Für erweitertes Training auch zufallsbasiert
             angular_velocity=(0, 0, 0),
         )
 
-        self.sim.set_paddle_state(  # Für erweitertes Training auch zufallsbasiert
-            position=(1.5, 0, 0.9),
+        self.sim.set_paddle_state(
+            position=(
+                self.np_random.uniform(
+                    1.62, 1.85
+                ),  # Ab x=1.37 endet Platte, +0.25 damit Schläger nicht in Platte gesetzt wird = 1.62
+                self.np_random.uniform(-0.6, 0.6),
+                self.np_random.uniform(
+                    1.15,
+                    1.5,  # Ab z = 0.76 endet die Platte, +0.25 damit Schläger beim ersten Bewegen nicht an Platte festhängt = 1.15
+                ),
+            ),
             velocity=(0, 0, 0),
             rotation=(1, 0, 0, 0),
             angular_velocity=(0, 0, 0),
@@ -173,13 +180,16 @@ class TableTennisEnv(gym.Env):
         # observation = self._get_obs()
         info = self._get_info()
 
+        # Anzahl an Ballkontakten von Platte/Schläger
         self.hits_own_table = 0
         self.hits_paddle = 0
 
-        # Ballkontakt mit Platte/Schläger wird nur gezählt, wenn seit dem letzten Kontakt ca. 0.1 Sekunden (in der Simulation) vergangen ist, damit ein einzelner ballkontakt nicht zählt
+        # Ballkontakt mit Platte/Schläger/Schlägergriff wird nur gezählt, wenn seit dem letzten Kontakt ca. 0.1 Sekunden (in der Simulation) vergangen ist, damit ein einzelner ballkontakt nicht zählt
         self.last_own_table_hit_time = -1.0
         self.last_paddle_hit_time = -1.0
+        self.last_paddle_handle_hit_time = -1.0
 
+        # Bei Video-Rendering Video mittels der gesammelten Frames erzeugen
         if self.render_mode == "video" and self.video_frames:
             media.write_video(
                 "render-agent.mp4", self.video_frames, fps=self.metadata["render_fps"]
@@ -190,7 +200,6 @@ class TableTennisEnv(gym.Env):
 
         return observation, info
 
-    # Ab hier für table-tennis-rl wieder konfigurieren
     def step(self, action):
 
         if not self.action_space.contains(action):
@@ -223,15 +232,15 @@ class TableTennisEnv(gym.Env):
                     self.video_frames.extend(frames)
 
         ball_contacts = self.sim.get_ball_contacts(reset=True)
-        current_ball_position = self.sim.get_ball_state()[0]
+        # current_ball_position = self.sim.get_ball_state()[0]
 
         # Prüfe, ob die aktuelle Episode vorbei sein sollte
 
-        out_of_bounds = (
-            bool(abs(current_ball_position[0]) > 3)
-            or bool(abs(current_ball_position[1]) > 2)
-            or bool(abs(current_ball_position[2]) > 3)
-        )
+        # out_of_bounds = (
+        #     bool(abs(current_ball_position[0]) > 3)
+        #     or bool(abs(current_ball_position[1]) > 2)
+        #     or bool(abs(current_ball_position[2]) > 3)
+        # )
 
         # Durch 0.1-Sekunden Cooldown werden echte Ball-Kontakte von einander unterschieden
         if ball_contacts["own_table"] and (
@@ -240,9 +249,9 @@ class TableTennisEnv(gym.Env):
             self.hits_own_table += 1
             self.last_own_table_hit_time = self.sim.data.time
 
-        # First und Second paddle hit braucht es, weil dies den Übergang von hits 0 -> 1 und 1 -> 2 einmalig trackt, anstat auf 1 oder 2 zu prüfen, was in versch. Steps der Fall ist
+        # Erste- und zusätzliche-Schlägertreffer-Variablen braucht es, weil dies den Übergang von hits 0 -> 1 und 1 -> 2 einmalig trackt, anstatt auf 1 oder 2 zu prüfen, was in versch. Steps der Fall ist
         first_paddle_hit = False
-        second_paddle_hit = False
+        unallowed_additional_paddle_hit = False
         if ball_contacts["paddle"] and (
             self.sim.data.time - self.last_paddle_hit_time > 0.1
         ):
@@ -250,12 +259,20 @@ class TableTennisEnv(gym.Env):
             self.last_paddle_hit_time = self.sim.data.time
 
             first_paddle_hit = self.hits_paddle == 1
-            second_paddle_hit = self.hits_paddle == 2
+            unallowed_additional_paddle_hit = self.hits_paddle > 1
+
+        # Ähnlich wie Schläger hits braucht es eine Flag zur Anzeige eines Schlägergriffs
+        paddle_handle_hit = False
+        if ball_contacts["paddle_handle"] and (
+            self.sim.data.time - self.last_paddle_handle_hit_time > 0.1
+        ):
+            self.last_paddle_handle_hit_time = self.sim.data.time
+            paddle_handle_hit = True
 
         terminated = (
             ball_contacts["floor"]
             or ball_contacts["opponent_table"]
-            or out_of_bounds
+            # or out_of_bounds
             or bool(self.hits_own_table >= 2)
         )
 
@@ -268,16 +285,16 @@ class TableTennisEnv(gym.Env):
         # Absolutes Ziel: Gegnerische Platte treffen
         if ball_contacts["opponent_table"]:
             reward += 100
-        # Alles außer dem Ziel kann verzerrend wirken bzw. ungeahnte Aktionen vom Agenten bedeuten ==> Möglichst genau und konkret hatlen!
+        # Alles außer dem Ziel kann verzerrend wirken bzw. ungeahnte Aktionen vom Agenten bedeuten ==> Möglichst genau und konkret halten!
         # Regelbruch: Treffen mit dem Holzgriff
-        # if ball_contacts["paddle_handle"]:
-        #     reward -= 10
+        if paddle_handle_hit:
+            reward -= 10
         # Regelbruch: Ball sollte nicht Spielumgebung verlassen
-        if out_of_bounds:
-            reward -= 10
+        # if out_of_bounds:
+        #     reward -= 10
         # Regelbruch: Ball sollte nicht mehrfach vom Schläger getroffen werden
-        if second_paddle_hit:
-            reward -= 10
+        if unallowed_additional_paddle_hit:
+            reward -= 100
         # Anreiz: Schläger trifft Ball (nur beim ersten Mal)
         if first_paddle_hit:
             reward += 10

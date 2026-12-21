@@ -9,7 +9,7 @@ def make_env(render_mode=None):
     return FlattenObservation(TableTennisEnv(render_mode=render_mode))
 
 
-checkpoint_dir = Path("checkpoints/paddle-positioning-static-start")
+checkpoint_dir = Path("checkpoints/training-2")
 episodes_per_checkpoint = 10
 
 # Ein einzelnes Viewer-Fenster für alle Checkpoints wiederverwenden

@@ -19,7 +19,7 @@ def make_env():
 env = make_vec_env(make_env, n_envs=1)
 
 # Checkpoints, damit Training an letztem Vielfachen von 10.000 Steps weitermacht
-checkpoint_dir = Path("./checkpoints/paddle-positioning-static-start")
+checkpoint_dir = Path("./checkpoints/training-2")
 checkpoints = list(checkpoint_dir.glob("train_*_steps.zip"))
 
 # Falls es schon Checkoints gibt
