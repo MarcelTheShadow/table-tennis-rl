@@ -1,0 +1,4 @@
+Training hat wesentlich länger gedauert => Erhöhung auf mehrere CPU-Kerne mittels SubprocVecEnv;
+                                           Agenten-Policy ändern: Aktuell PPO, alternativ SAC ausprobieren, das hat eine deutlich bessere Sampling-Effizienz (bedeutet: deutlich schneller)
+Aktuell nur Positions-Angabe => Freischalten von Rotation, ggf. Geschwindigkeit oder Rotationsgeschwindigkeit; dazu Belohnung für Geschwindigkeiten beim Aufprall auf gegnerische Platte
+Schläger folgt nach Schlag trotzdem oft dem Ball nach => Bestrafung, Schläger oberhalb der anderen Platte

@@ -1,6 +1,0 @@
-static starting positions for ball and paddle => next should be randomised
-enable paddle action for position, no rotation or velocity => hold for now
-no paddle handle penalty => activate
-distance minimization penalty => keep for now
-out of bounds termination and penalty for all dimensions => disable
-penalty for second paddle hit => should be for any additional hit and increased to -100 because cheating is anticipated

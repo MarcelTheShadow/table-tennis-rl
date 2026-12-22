@@ -1,0 +1,6 @@
+Statische Startpositionen für Ball und Schläger => Sollte zufallsbasiert gemacht werden
+Aktuell kann Agent als Aktionen nur die Wunschposition ändern => Erstmal so lassen, rotation und Geschwindigkeiten später
+Keine Strafe für Schlagen/Berühren des Balls mit dem Griff des Schlägers => Implementieren
+Distanzbasierte Strafe als Anreiz für initiales Balltreffen => Erstmal so lassen
+Strafe und Terminierung der Session, wenn Ball spezifisches Gebiet verlässt => Könnte ein Fehlanreiz für später schnelle Bälle sein, eigentlich gleichbedeutend mit Treffen des Bodens oder allg. Nichterreichen des Ziels
+Strafe für zweiten Schlägerkontakt mit Ball => Sollte bei JEDEM weiteren Ballkontakt außer dem ersten sein und auf -100 erhöht werden, um später Betrug/Korrektur durch Agenten zu verhindern

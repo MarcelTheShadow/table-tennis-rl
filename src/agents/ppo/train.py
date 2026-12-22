@@ -45,7 +45,7 @@ checkpoint_callback = CheckpointCallback(
 )
 
 model.learn(
-    total_timesteps=500_000,
+    total_timesteps=1_000_000,
     callback=checkpoint_callback,
     reset_num_timesteps=reset_num_timesteps,  # Wenn Checkpoint vorhanden NICHT neu anfangen!!!
 )
