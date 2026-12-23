@@ -10,7 +10,7 @@ def make_env(render_mode=None):
 
 env = make_vec_env(lambda: make_env(render_mode=None), n_envs=1)
 
-model = PPO.load("checkpoints/training-2/train_1280000_steps", env=env)
+model = PPO.load("checkpoints/training-2/train_2440000_steps", env=env)
 
 success_count = 0
 
