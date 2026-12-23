@@ -10,7 +10,7 @@ def make_env(render_mode=None):
 
 env = make_vec_env(lambda: make_env(render_mode="human"), n_envs=1)
 
-model = PPO.load("checkpoints/training-2/train_2440000_steps", env=env)
+model = PPO.load("checkpoints/training-2/train_3040000_steps", env=env)
 
 for _ in range(10):
     total_reward = 0
