@@ -30,12 +30,8 @@ class TableTennisEnv(gym.Env):
         # low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
         # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
         paddle_observation_space = spaces.Box(
-            # Vereinfachte Observation:
-            low=np.array([-1, -1, 0, -1, -1, -1]),
-            high=np.array([1, 1, 1, 1, 1, 1]),
-            # Mit ganzer Observation:
-            # low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
-            # high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
         )
 
@@ -48,12 +44,8 @@ class TableTennisEnv(gym.Env):
         # Maximale Geschwindigkeit 30m/s ==> Beim Experimentieren mit maximaler force in eine richtung kam ~15.36 m/s raus, dann noch Puffer für Kollision mit starkem Abprall und 30m/s scheint realistisch
         # Maximale Ballrotation 500 rad/s ==> Erscheint für Spin zunächst ausreichend, könnte noch erhöht werden, falls nötig
         ball_observation_space = spaces.Box(
-            # Vereinfachte Observation:
-            low=np.array([-1, -1, 0, -1, -1, -1]),
-            high=np.array([1, 1, 1, 1, 1, 1]),
-            # Mit ganzer Observation:
-            # low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1]),
-            # high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
         )
 
@@ -69,12 +61,8 @@ class TableTennisEnv(gym.Env):
         # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
         # Ziel des Schlägers setzen (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
         self.action_space = spaces.Box(
-            # Vereinfachte Action
-            low=np.array([-1, -1, 0]),
-            high=np.array([1, 1, 1]),
-            # Mit allen Action-Möglichkeiten:
-            # low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
-            # high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
         )
 
@@ -104,10 +92,7 @@ class TableTennisEnv(gym.Env):
         )
 
         norm_paddle_observation = np.concatenate(
-            # Vereinfachte Observation:
-            (norm_paddle_pos, norm_paddle_vel),
-            # Ganze Observation:
-            # (norm_paddle_pos, norm_paddle_vel, norm_paddle_rot, norm_paddle_ang_vel),
+            (norm_paddle_pos, norm_paddle_vel, norm_paddle_rot, norm_paddle_ang_vel),
             dtype=np.float32,
         )
 
@@ -124,10 +109,7 @@ class TableTennisEnv(gym.Env):
         )
 
         norm_ball_observation = np.concatenate(
-            # Vereinfachte Observation:
-            (norm_ball_pos, norm_ball_vel),
-            # Ganze Observation:
-            # (norm_ball_pos, norm_ball_vel, norm_ball_ang_vel),
+            (norm_ball_pos, norm_ball_vel, norm_ball_ang_vel),
             dtype=np.float32,
         )
 
@@ -174,10 +156,7 @@ class TableTennisEnv(gym.Env):
             angular_velocity=(0, 0, 0),
         )
 
-        # Vereinfacht:
         observation = self._get_obs()
-        # Eigentliche Observation:
-        # observation = self._get_obs()
         info = self._get_info()
 
         # Anzahl an Ballkontakten von Platte/Schläger
@@ -209,12 +188,15 @@ class TableTennisEnv(gym.Env):
 
         ## Tatsächliche Action ausführen
 
+        rotation = action[6:10]
+        if np.linalg.norm(rotation) < 1e-6:
+            rotation = (1.0, 0.0, 0.0, 0.0)
+
         self.sim.set_paddle_target(
             position=(action[0] * 4, action[1] * 3, action[2] * 4),
-            # Als Vereinfachung zunächst ausgelassen:
-            # velocity=(action[3:6] * 8)
-            # rotation=action[6:10],
-            # angular_velocity=(action[10:13] * 20)
+            velocity=(action[3:6] * 8),
+            rotation=rotation,
+            angular_velocity=(action[10:13] * 20),
         )
 
         # Je nach Render-Mode Simulation und Rendering abstimmen
@@ -276,31 +258,42 @@ class TableTennisEnv(gym.Env):
             or bool(self.hits_own_table >= 2)
         )
 
-        ball_position = self.sim.get_ball_state()[0]
+        ball_position, ball_vel, ball_ang_vel = self.sim.get_ball_state()
+        ball_velocity = np.linalg.norm(ball_vel)
+        ball_angular_velocity = np.linalg.norm(ball_ang_vel)
+
         paddle_position = self.sim.get_paddle_state()[0]
+
+        paddle_above_opponent_table = paddle_position[0] < 0
 
         distance = np.linalg.norm(ball_position - paddle_position)
 
         reward = 0.0
         # Absolutes Ziel: Gegnerische Platte treffen
         if ball_contacts["opponent_table"]:
-            reward += 100
+            reward += 10
+            # Anreiz: Ball sollte gegnerische Platte mit möglichst hoher Geschwindigkeit und Spin treffen
+            reward += ball_velocity / 15
+            reward += ball_angular_velocity / 250
         # Alles außer dem Ziel kann verzerrend wirken bzw. ungeahnte Aktionen vom Agenten bedeuten ==> Möglichst genau und konkret halten!
         # Regelbruch: Treffen mit dem Holzgriff
         if paddle_handle_hit:
-            reward -= 10
+            reward -= 1
         # Regelbruch: Ball sollte nicht Spielumgebung verlassen
         # if out_of_bounds:
-        #     reward -= 10
+        #     reward -= 1
         # Regelbruch: Ball sollte nicht mehrfach vom Schläger getroffen werden
         if unallowed_additional_paddle_hit:
-            reward -= 100
+            reward -= 10
         # Anreiz: Schläger trifft Ball (nur beim ersten Mal)
         if first_paddle_hit:
-            reward += 10
+            reward += 1
         # Anreiz: Schläger sollte sich vor erstem Ballkontakt annähern
         if self.hits_paddle == 0:
-            reward -= distance / self.action_frequence
+            reward -= (distance / self.action_frequence) / 10
+        # Anreiz: Schläger sollte nach erfolgreichem Schlag dem Ball nicht mit übers Netz auf die andere Platte folgen
+        if paddle_above_opponent_table:
+            reward -= 1 / self.action_frequence
 
         observation = self._get_obs()
         info = self._get_info()

@@ -1,3 +1,8 @@
+import os
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
+
 from table_tennis_rl.envs.table_tennis import TableTennisEnv
 from gymnasium.wrappers import FlattenObservation
 from stable_baselines3 import SAC
@@ -59,16 +64,17 @@ if __name__ == "__main__":
         reset_num_timesteps = True
 
     checkpoint_callback = CheckpointCallback(
-        save_freq=10_000 // n_envs,
+        save_freq=2_500,  # Daher Speichern tatsächlich erst bei 6 * 2_500 = 15_000 Steps
         save_path=str(checkpoint_dir),
         name_prefix="train",
         save_replay_buffer=True,
     )
 
     model.learn(
-        total_timesteps=2_000_000,
+        total_timesteps=10_000_000,
         callback=checkpoint_callback,
         reset_num_timesteps=reset_num_timesteps,  # Wenn Checkpoint vorhanden NICHT neu anfangen!!!
+        log_interval=50,  # Nur alle 50 Episoden loggen
     )
 
     env.close()
