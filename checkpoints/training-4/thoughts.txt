@@ -1,0 +1,3 @@
+SAC war definitiv eine gute Entscheidung, da der Agent/das Modell viel früher gelernt hat, den Ball auf die andere Seite zu spielen
+Wenn man jetzt noch mehr Spin sehen will, müsste man das rewarding bzgl. Winkelgeschwindigkeit ein wenig hochdrehen, aber unklar, ob das dann noch nach Tischtennis aussieht oder der Schläger sich dann ganz wild dreht um den Spin zu erreichen
+Beste Checkpoints scheinen wohl 1.065.000 und 1.485.000 Steps zu sein.
