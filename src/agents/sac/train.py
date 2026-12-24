@@ -28,7 +28,7 @@ if __name__ == "__main__":
     env = make_vec_env(make_env, n_envs=n_envs, vec_env_cls=SubprocVecEnv)
 
     # Checkpoints, damit Training an letztem Checkpoint weitermacht
-    checkpoint_dir = Path("./checkpoints/training-3")
+    checkpoint_dir = Path("./checkpoints/training-4")
     checkpoints = list(checkpoint_dir.glob("train_*_steps.zip"))
 
     # Falls es schon Checkpoints gibt

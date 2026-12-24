@@ -1,0 +1,5 @@
+Nach fast 500k Steps keine sichtbare Strategie des Agenten. Das heißt nicht, dass bei vllt. 1 Millionen nicht noch ein Wunder geschehen kann. Aber es wirkt unwahrscheinlich.
+Training-3 war sowieso nur ein Versuch, falls es glücklich läuft.
+Aktionsraum scheint den Agenten stark zu überfordern, da dieser immer noch wild von Position zu Position sprintet => Halbierung auf Position (wie bisher training-1 und -2) + Rotation; deren Deltas/Geschwindigkeiten scheinen auch irrelevanter, immerhin kann das auch bei so hoher Aktionsfrequenz vernachlässigt werden
+Auch Observation-Space ist vermutlich noch zu viel => Zumindest auf Schläger-Winkelgeschwindigkeit kann man verzichten
+Es ist vermutlich unwahrscheinlich, dass es an SAC statt PPO liegt, SAC sollte eigentlich sogar besser laufen; wenn aber training-4 nicht läuft vieleicht Mal schauen

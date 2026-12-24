@@ -30,8 +30,13 @@ class TableTennisEnv(gym.Env):
         # low=np.array([-4, -3, 0, -8, -8, -8, -1, -1, -1, -1, -20, -20, -20]),
         # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
         paddle_observation_space = spaces.Box(
-            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
-            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            # Theoretisch möglich, aber wegen Komplexität aus training-3 rausgenommen:
+            # Position (3) + Geschwindigkeit (3) + Rotation (4) + Rotationsgeschwindigkeit (3)
+            # low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+            # high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            # Position (3) + Geschwindigkeit (3) + Rotation (4)
+            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
         )
 
@@ -44,6 +49,7 @@ class TableTennisEnv(gym.Env):
         # Maximale Geschwindigkeit 30m/s ==> Beim Experimentieren mit maximaler force in eine richtung kam ~15.36 m/s raus, dann noch Puffer für Kollision mit starkem Abprall und 30m/s scheint realistisch
         # Maximale Ballrotation 500 rad/s ==> Erscheint für Spin zunächst ausreichend, könnte noch erhöht werden, falls nötig
         ball_observation_space = spaces.Box(
+            # Position (3) + Geschwindigkeit (3) + Rotationsgeschwindigkeit (3)
             low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1]),
             high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
@@ -61,8 +67,13 @@ class TableTennisEnv(gym.Env):
         # high=np.array([4, 3, 4, 8, 8, 8, 1, 1, 1, 1, 20, 20, 20]),
         # Ziel des Schlägers setzen (pos_x, pos_y, pos_z, vel_x, vel_y, vel_z, rot_w, rot_x, rot_y, rot_z, rot_vel_x, rot_vel_y, rot_vel_z)
         self.action_space = spaces.Box(
-            low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
-            high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            # Theoretisch möglich, aber wegen Komplexität aus training-3 rausgenommen:
+            # Position (3) + Geschwindigkeit (3) + Rotation (4) + Rotationsgeschwindigkeit (3)
+            # low=np.array([-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]),
+            # high=np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            # Position (3) + Rotation (4)
+            low=np.array([-1, -1, 0, -1, -1, -1, -1]),
+            high=np.array([1, 1, 1, 1, 1, 1, 1]),
             dtype=np.float32,
         )
 
@@ -92,7 +103,11 @@ class TableTennisEnv(gym.Env):
         )
 
         norm_paddle_observation = np.concatenate(
-            (norm_paddle_pos, norm_paddle_vel, norm_paddle_rot, norm_paddle_ang_vel),
+            # Theoretisch möglich, aber wegen Komplexität aus training-3 rausgenommen:
+            # Position (3) + Geschwindigkeit (3) + Rotation (4) + Rotationsgeschwindigkeit (3)
+            # (norm_paddle_pos, norm_paddle_vel, norm_paddle_rot, norm_paddle_ang_vel),
+            # Position (3) + Geschwindigkeit (3) + Rotation (4)
+            (norm_paddle_pos, norm_paddle_vel, norm_paddle_rot),
             dtype=np.float32,
         )
 
@@ -109,6 +124,7 @@ class TableTennisEnv(gym.Env):
         )
 
         norm_ball_observation = np.concatenate(
+            # Position (3) + Geschwindigkeit (3) + Rotationsgeschwindigkeit (3)
             (norm_ball_pos, norm_ball_vel, norm_ball_ang_vel),
             dtype=np.float32,
         )
@@ -188,15 +204,16 @@ class TableTennisEnv(gym.Env):
 
         ## Tatsächliche Action ausführen
 
-        rotation = action[6:10]
+        rotation = action[3:7]
         if np.linalg.norm(rotation) < 1e-6:
             rotation = (1.0, 0.0, 0.0, 0.0)
 
         self.sim.set_paddle_target(
             position=(action[0] * 4, action[1] * 3, action[2] * 4),
-            velocity=(action[3:6] * 8),
             rotation=rotation,
-            angular_velocity=(action[10:13] * 20),
+            # Theoretisch möglich, aber wegen Komplexität aus training-3 rausgenommen:
+            # rotation=action[6:10],
+            # angular_velocity=(action[10:13] * 20),
         )
 
         # Je nach Render-Mode Simulation und Rendering abstimmen
