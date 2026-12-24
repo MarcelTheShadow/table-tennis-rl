@@ -11,7 +11,7 @@ def make_env(render_mode=None):
 env = make_vec_env(lambda: make_env(render_mode=None), n_envs=1)
 
 try:
-    model = SAC.load("checkpoints/training-3/train_30000_steps", env=env)
+    model = SAC.load("checkpoints/training-4/train_30000_steps", env=env)
 
     success_count = 0
     rewards = []
