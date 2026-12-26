@@ -132,35 +132,43 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-### 2. Bestes trainiertes Modell (`training-4`, SAC) auswerten & ansehen
+### 2. Trainiertes Modell auswerten & ansehen (`SAC` & `PPO`)
 
-Quantitative Auswertung über `100` feste Zufalls-Seeds (Trefferquote, Griff-/Doppeltreffer, Ø Ballgeschwindigkeit und Ø Spin; der gewünschte Checkpoint kann oben in der Datei angepasst werden, z. B. `train_1065000_steps` oder `train_1485000_steps`):
+Quantitative Auswertung über `100` Episoden (der gewünschte Checkpoint kann oben in der jeweiligen Datei angepasst werden, z. B. für SAC `train_1065000_steps` oder `train_1485000_steps`; `evaluate-specific-checkpoint.py` für SAC gibt zusätzlich Griff-/Doppeltreffer, Ø Ballgeschwindigkeit und Ø Spin auf `100` festen Zufalls-Seeds aus):
 
 ```bash
+# SAC (training-4, aktuelles Environment)
 python3 src/agents/sac/evaluate-specific-checkpoint.py
+
+# PPO (training-2, erfordert den älteren Stand aus Commit ea3fb75)
+python3 src/agents/ppo/evaluate-specific-checkpoint.py
 ```
 
 Interaktive 3D-Echtzeitansicht im MuJoCo-Viewer (`render_mode="human"`):
 
 ```bash
+# SAC (training-4, aktuelles Environment)
 python3 src/agents/sac/render-specific-checkpoint.py
+
+# PPO (training-2, erfordert den älteren Stand aus Commit ea3fb75)
+python3 src/agents/ppo/render-specific-checkpoint.py
 ```
 
 ### 3. Training starten oder fortsetzen
 
-**SAC-Training (Mehrkern via `SubprocVecEnv`, setzt automatisch am neuesten Checkpoint + Replay Buffer fort):**
+Beide Trainingsskripte setzen automatisch am jeweils neuesten gespeicherten Checkpoint fort (SAC lädt zusätzlich den Replay Buffer):
 
 ```bash
+# SAC-Training (Mehrkern via SubprocVecEnv)
 python3 src/agents/sac/train.py
-```
 
-**PPO-Training / Zufalls-Sampling:**
-
-```bash
 # PPO-Training (Single-Core-Baseline)
 python3 src/agents/ppo/train.py
+```
 
-# Verhalten bei zufälligen Eingaben
+Verhalten bei zufälligen Eingaben testen:
+
+```bash
 python3 src/agents/sample.py
 ```
 
