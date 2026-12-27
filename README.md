@@ -174,18 +174,20 @@ Verhalten bei zufälligen Eingaben testen:
 python3 src/agents/sample.py
 ```
 
-### 4. Videos & Diagramme dieser README reproduzieren
+### 4. Videos, Diagramme & Dokumentation reproduzieren
 
-Sämtliche in `assets/` abgelegten Medien werden 1:1 über `TableTennisEnv` (bzw. für frühere Trainingsstufen direkt aus den jeweiligen Git-Commits) erzeugt:
+Zunächst die optionalen Dokumentations-Abhängigkeiten installieren (`pip install -e ".[docs]"`). Sämtliche Medien in `assets/` und `docs/figures/` werden 1:1 über `TableTennisEnv` (bzw. für frühere Trainingsstufen direkt aus den jeweiligen Git-Commits) erzeugt:
 
 ```bash
 python3 asset-scripts/record_showcase.py          # Hero-Showcase (Training 4, inkl. Reward-Assert gegen render_mode=None)
 python3 asset-scripts/record_progression_2x2.py   # 2x2-Vergleich über Training 1–4 aus den Original-Commits
 python3 asset-scripts/plot_learning_curves.py     # Live-Evaluation & Lernkurven-Plot auf 30 festen Seeds
 python3 asset-scripts/render_scene_overview.py    # Zweigeteilte MuJoCo-Szenen- und Schläger-Übersicht
+python3 asset-scripts/generate_doc_figures.py     # Architektur-Diagramm & 4-Frame-Sequenz (docs/figures/)
+python3 asset-scripts/build_documentation.py      # Word-Projektdokumentation (docs/Projektdokumentation_Table_Tennis_RL.docx)
 ```
 
-**Anmerkung**: Die in `asset-scripts/` hinterlegten Skripte zur Generierung der in dieser README.md verwendeten Bild- und Video- `assets/` wurden vollständig mit KI erzeugt und hinsichtlich korrekter Verwendung der Tischtennis-Umgebung und der Agenten sowie der Richtigkeit angegebener Fakten validiert. 
+**Anmerkung**: Die in `asset-scripts/` hinterlegten Skripte zur Generierung der Bild- und Video-Dateien in `assets/` und `docs/figures/` wurden vollständig mit KI erzeugt und hinsichtlich korrekter Verwendung der Tischtennis-Umgebung und der Agenten sowie der Richtigkeit angegebener Fakten validiert. 
 
 <br>
 
@@ -193,7 +195,7 @@ python3 asset-scripts/render_scene_overview.py    # Zweigeteilte MuJoCo-Szenen- 
 
 ## Verwendung von KI als Hilfsmittel
 
-Im Rahmen dieses Projekts wurde Künstliche Intelligenz an geeigneten Stellen als Hilfsmittel eingesetzt. Zur Ideenfindung, Analyse, Konzeption, Problemdiagnose sowie zur Erstellung der Dokumentation kamen Large-Language-Model-Chatfenster (unter anderem Google Gemini, OpenAI ChatGPT und Anthropic Claude) sowie agentische Entwicklungswerkzeuge (unter anderem GitHub Copilot und Google Antigravity) zum Einsatz. Auf eine unkritische Übernahme von generiertem Code oder Dokumentationstexten wurde dabei konsequent verzichtet: Alle übernommenen Ergebnisse wurden zuvor vollständig nachvollzogen.
+Im Rahmen dieses Projekts wurde Künstliche Intelligenz an geeigneten Stellen als Hilfsmittel eingesetzt. Zur Ideenfindung, Analyse, Konzeption, Problemdiagnose sowie zur Erstellung der Dokumentation kamen Large-Language-Model-Chatfenster (unter anderem Google Gemini, OpenAI ChatGPT und Anthropic Claude) sowie agentische Entwicklungswerkzeuge (unter anderem GitHub Copilot und Google Antigravity) zum Einsatz. Auf eine unkritische Übernahme von generiertem Code oder Dokumentationstexten wurde dabei konsequent verzichtet: Alle übernommenen Ergebnisse wurden zuvor vollständig nachvollzogen. Sowohl diese `README.md` als auch die Word-Projektdokumentation wurden vollständig mit KI generiert, anschließend jedoch inhaltlich geprüft und angepasst.
 
 **Einzige Ausnahme:**
 - Bei der Konfiguration der Rotationsphysik und des PD-Reglers wurde der entsprechende Code zwar ausführlich Zeile für Zeile dokumentiert und bestmöglich nachvollzogen; ein vertieftes fachliches Verständnis von Quaternionen sowie der Auslegung von Reglersystemen für eine abschließende kritische Einordnung fehlt jedoch und hätte den Rahmen dieses Projekts deutlich überschritten.
