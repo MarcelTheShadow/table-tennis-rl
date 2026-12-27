@@ -1,38 +1,47 @@
 """Erzeugt die Word-Projektdokumentation docs/Projektdokumentation_Table_Tennis_RL.docx.
 
-Zielumfang: 8–9 Seiten (maximal 10 Seiten), DIN A4, ohne Deckblatt (wird separat ergänzt).
-Enthält ein automatisches Word-Inhaltsverzeichnis (TOC \\o "1-3" mit updateFields=true),
-nummerierte Überschriften (Überschrift 1–3), formatierte Tabellen, 4 eingebettete Abbildungen
-sowie den inhaltlich und sprachlich mit der README.md synchronisierten KI-Hinweis.
+Entspricht den formalen Vorgaben:
+- Schriftart: Arial 11 pt (serifenlos), Fließtext 1,5-facher Zeilenabstand, Blocksatz
+- Überschriften: linksbündig, einfacher Zeilenabstand; Ebene 1 = 16 pt fett, Ebene 2 = 14 pt fett, Ebene 3 = 12 pt fett
+- Abstände: doppelter Abstand zwischen Absätzen; vor Überschriften deutlich größer als danach
+- Ränder: links 3,5 cm, rechts 2,5 cm, oben 3,0 cm, unten 2,0 cm (nutzbare Breite: 15,0 cm)
+- Seitenzahl: 2,0 cm vom oberen Rand, rechtsbündig, nur Zahl ohne Zusatz oder Bindestriche
+- Verzeichnisse: Inhaltsverzeichnis (mit eingerückten Ebenen TOC 1–3), Abbildungsverzeichnis, Abkürzungsverzeichnis
+- Nummerierung nach Kapitel: Abbildung 2-1, Tabelle 2-1, Gleichung (2-1) etc.
+- Echte Word-Formeleditor-Gleichungen (OMML) mit korrektem Bruchstrich, zentriert in eigener Zeile
+- KI-Hinweis inhaltlich und sprachlich identisch zur README.md
 """
 
 from pathlib import Path
-import docx
 from docx import Document
-from docx.shared import Inches, Pt, Cm, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt, Cm, RGBColor
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn, nsdecls
 
-# Farbpalette (abgestimmt auf die dunklen Grafiken in assets/ und docs/figures/)
-NAVY = RGBColor(0x0F, 0x17, 0x2A)  # Primärfarbe / H1 / Tabellenkopf
-SLATE_BLUE = RGBColor(0x1E, 0x3A, 0x5F)  # H2
-SLATE_MID = RGBColor(0x33, 0x41, 0x55)  # H3 / Sekundärtext
-BODY_COLOR = RGBColor(0x1E, 0x29, 0x3B)  # Fließtext
-MUTED_COLOR = RGBColor(0x64, 0x74, 0x8B)  # Bildunterschrift / Kopf-/Fußzeile
+# Farbpalette: klassisch schwarz-weiß für Dokumenttext, dezente Grautöne für Tabellen
+NAVY = RGBColor(0x00, 0x00, 0x00)
+SLATE_BLUE = RGBColor(0x00, 0x00, 0x00)
+SLATE_MID = RGBColor(0x00, 0x00, 0x00)
+BODY_COLOR = RGBColor(0x00, 0x00, 0x00)
+MUTED_COLOR = RGBColor(0x47, 0x55, 0x69)
 ACCENT_HEX = "0F172A"
 ZEBRA_HEX = "F1F5F9"
 BORDER_HEX = "CBD5E1"
 CALLOUT_BG_HEX = "F8FAFC"
 CALLOUT_BORDER_HEX = "0EA5E9"
 
-FONT_NAME = "Calibri"
+FONT_NAME = "Arial"
+TEXT_WIDTH_CM = 15.0  # DIN A4 (21,0) - links (3,5) - rechts (2,5)
 OUTPUT_PATH = Path("docs/Projektdokumentation_Table_Tennis_RL.docx")
 
-# Eval-Werte aus live Checkpoint-Auswertung (100 feste Seeds)
+M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+
+# Live-Evaluationswerte (100 feste Seeds)
 EVAL_T4_1065 = {
-    "checkpoint": "train_1065000_steps",
     "success": "100 / 100 (100 %)",
     "paddle_hits": "100 / 100",
     "double_hits": "0",
@@ -42,7 +51,6 @@ EVAL_T4_1065 = {
     "avg_spin": "102,4 rad/s (max. 152,0 rad/s)",
 }
 EVAL_T4_1485 = {
-    "checkpoint": "train_1485000_steps",
     "success": "100 / 100 (100 %)",
     "paddle_hits": "100 / 100",
     "double_hits": "0",
@@ -54,7 +62,7 @@ EVAL_T4_1485 = {
 
 
 # ---------------------------------------------------------------------------
-# XML-Hilfsfunktionen für Word-Styling
+# XML-Hilfsfunktionen
 # ---------------------------------------------------------------------------
 
 
@@ -63,11 +71,10 @@ def set_cell_shading(cell, fill_hex: str) -> None:
     for child in list(tc_pr):
         if child.tag == qn("w:shd"):
             tc_pr.remove(child)
-    shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
-    tc_pr.append(shd)
+    tc_pr.append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>'))
 
 
-def set_cell_margins(cell, top=80, bottom=80, left=110, right=110) -> None:
+def set_cell_margins(cell, top=65, bottom=65, left=90, right=90) -> None:
     tc_pr = cell._tc.get_or_add_tcPr()
     for child in list(tc_pr):
         if child.tag == qn("w:tcMar"):
@@ -99,29 +106,51 @@ def set_table_borders(table, color: str = BORDER_HEX, sz: str = "4") -> None:
     tbl_pr.append(borders)
 
 
+def remove_all_table_borders(table) -> None:
+    tbl_pr = table._tbl.tblPr
+    for child in list(tbl_pr):
+        if child.tag == qn("w:tblBorders"):
+            tbl_pr.remove(child)
+    tbl_pr.append(
+        parse_xml(
+            f'<w:tblBorders {nsdecls("w")}>'
+            f'  <w:top w:val="none"/><w:bottom w:val="none"/>'
+            f'  <w:left w:val="none"/><w:right w:val="none"/>'
+            f'  <w:insideH w:val="none"/><w:insideV w:val="none"/>'
+            f"</w:tblBorders>"
+        )
+    )
+
+
 def set_row_cant_split(row) -> None:
-    tr_pr = row._tr.get_or_add_trPr()
-    tr_pr.append(OxmlElement("w:cantSplit"))
+    row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
 
 
 def set_row_header(row) -> None:
-    tr_pr = row._tr.get_or_add_trPr()
-    tr_pr.append(OxmlElement("w:tblHeader"))
+    row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
 
 
 def add_bottom_border(
     paragraph, color: str = BORDER_HEX, sz: str = "6", space: str = "3"
 ) -> None:
     p_pr = paragraph._p.get_or_add_pPr()
-    p_bdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}>'
-        f'  <w:bottom w:val="single" w:sz="{sz}" w:space="{space}" w:color="{color}"/>'
-        f"</w:pBdr>"
+    p_pr.append(
+        parse_xml(
+            f'<w:pBdr {nsdecls("w")}>'
+            f'  <w:bottom w:val="single" w:sz="{sz}" w:space="{space}" w:color="{color}"/>'
+            f"</w:pBdr>"
+        )
     )
-    p_pr.append(p_bdr)
 
 
-def add_field(paragraph, field_instr: str, placeholder_text: str = "") -> None:
+def add_field(
+    paragraph,
+    field_instr: str,
+    placeholder_text: str = "",
+    size_pt: float = 10.0,
+    color=MUTED_COLOR,
+    italic: bool = False,
+) -> None:
     run_begin = paragraph.add_run()
     fld_begin = OxmlElement("w:fldChar")
     fld_begin.set(qn("w:fldCharType"), "begin")
@@ -140,9 +169,7 @@ def add_field(paragraph, field_instr: str, placeholder_text: str = "") -> None:
 
     if placeholder_text:
         r = paragraph.add_run(placeholder_text)
-        r.font.name = FONT_NAME
-        r.font.size = Pt(9.5)
-        r.font.color.rgb = MUTED_COLOR
+        set_run_font(r, size_pt=size_pt, italic=italic, color=color)
 
     run_end = paragraph.add_run()
     fld_end = OxmlElement("w:fldChar")
@@ -161,95 +188,226 @@ def enable_update_fields_on_open(doc: Document) -> None:
 
 
 def set_run_font(
-    run, size_pt=10.0, bold=False, italic=False, color=BODY_COLOR, name=FONT_NAME
+    run, size_pt=11.0, bold=False, italic=False, color=BODY_COLOR, name=FONT_NAME
 ) -> None:
     run.font.name = name
     run.font.size = Pt(size_pt)
     run.bold = bold
     run.italic = italic
     run.font.color.rgb = color
+    r_pr = run._r.get_or_add_rPr()
+    r_fonts = r_pr.find(qn("w:rFonts"))
+    if r_fonts is None:
+        r_fonts = OxmlElement("w:rFonts")
+        r_pr.insert(0, r_fonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        r_fonts.set(qn(attr), name)
+
+
+def ensure_toc_style(
+    doc: Document,
+    style_id: str,
+    builtin_name: str,
+    left_indent_cm: float,
+    bold: bool = False,
+    space_after_pt: float = 3.0,
+) -> None:
+    """Registriert den echten integrierten Word-TOC-Stil (ohne customStyle=1, mit kleingeschriebenem Namen 'toc 1/2/3')."""
+    styles_el = doc.styles.element
+    for child in list(styles_el):
+        if child.tag == qn("w:style") and child.get(qn("w:styleId")) == style_id:
+            styles_el.remove(child)
+
+    ind_twips = int(left_indent_cm * 567)
+    tab_twips = int(TEXT_WIDTH_CM * 567)
+    before_twips = int((5.0 if bold else 0.0) * 20)
+    after_twips = int(space_after_pt * 20)
+    bold_xml = "<w:b/><w:bCs/>" if bold else '<w:b w:val="0"/><w:bCs w:val="0"/>'
+
+    style_xml = parse_xml(
+        f'<w:style {nsdecls("w")} w:type="paragraph" w:styleId="{style_id}">'
+        f'  <w:name w:val="{builtin_name}"/>'
+        f'  <w:basedOn w:val="Normal"/>'
+        f'  <w:next w:val="Normal"/>'
+        f"  <w:autoRedefine/>"
+        f'  <w:uiPriority w:val="39"/>'
+        f"  <w:semiHidden/>"
+        f"  <w:unhideWhenUsed/>"
+        f"  <w:pPr>"
+        f'    <w:tabs><w:tab w:val="right" w:leader="dot" w:pos="{tab_twips}"/></w:tabs>'
+        f'    <w:spacing w:before="{before_twips}" w:after="{after_twips}" w:line="300" w:lineRule="auto"/>'
+        f'    <w:ind w:left="{ind_twips}"/>'
+        f'    <w:jc w:val="left"/>'
+        f"  </w:pPr>"
+        f"  <w:rPr>"
+        f'    <w:rFonts w:ascii="{FONT_NAME}" w:hAnsi="{FONT_NAME}" w:cs="{FONT_NAME}" w:eastAsia="{FONT_NAME}"/>'
+        f"    {bold_xml}"
+        f'    <w:color w:val="000000"/>'
+        f'    <w:sz w:val="22"/><w:szCs w:val="22"/>'
+        f"  </w:rPr>"
+        f"</w:style>"
+    )
+    styles_el.append(style_xml)
 
 
 # ---------------------------------------------------------------------------
-# Inhalts-Bausteine
+# Echte Word-Formeleditor-Gleichungen (OMML) mit Bruchstrich
 # ---------------------------------------------------------------------------
+
+
+def add_omml_equation(doc: Document, omath_inner_xml: str, eq_number: str) -> None:
+    """Fügt eine zentrierte OMML-Gleichung (Word-Formeleditor) in eigener Zeile mit rechtsbündiger Nummer ein."""
+    tbl = doc.add_table(rows=1, cols=3)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.autofit = False
+    remove_all_table_borders(tbl)
+    set_row_cant_split(tbl.rows[0])
+
+    widths = [1.8, 11.4, 1.8]
+    tbl_grid = tbl._tbl.tblGrid
+    if tbl_grid is not None:
+        for grid_col, w_cm in zip(tbl_grid.gridCol_lst, widths):
+            grid_col.set(qn("w:w"), str(int(w_cm * 567)))
+
+    for idx, w_cm in enumerate(widths):
+        cell = tbl.rows[0].cells[idx]
+        cell.width = Cm(w_cm)
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+        set_cell_margins(cell, top=40, bottom=40, left=20, right=20)
+
+    # Mittlere Zelle: OMML-Formel zentriert
+    p_eq = tbl.rows[0].cells[1].paragraphs[0]
+    p_eq.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_eq.paragraph_format.line_spacing = 1.0
+    p_eq.paragraph_format.space_before = Pt(4)
+    p_eq.paragraph_format.space_after = Pt(4)
+    omath_para = parse_xml(
+        f'<m:oMathPara xmlns:m="{M_NS}" xmlns:w="{W_NS}">'
+        f'  <m:oMathParaPr><m:jc m:val="center"/></m:oMathParaPr>'
+        f"  <m:oMath>{omath_inner_xml}</m:oMath>"
+        f"</m:oMathPara>"
+    )
+    p_eq._p.append(omath_para)
+
+    # Rechte Zelle: Gleichungsnummer rechtsbündig
+    p_num = tbl.rows[0].cells[2].paragraphs[0]
+    p_num.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    p_num.paragraph_format.line_spacing = 1.0
+    p_num.paragraph_format.space_before = Pt(0)
+    p_num.paragraph_format.space_after = Pt(0)
+    r_num = p_num.add_run(f"({eq_number})")
+    set_run_font(r_num, size_pt=10.5, color=BODY_COLOR)
+
+    # Abstand nach Gleichung
+    sp = doc.add_paragraph()
+    sp.paragraph_format.line_spacing = 1.0
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(12)
+
+
+# ---------------------------------------------------------------------------
+# Stile & Bausteine
+# ---------------------------------------------------------------------------
+
+
+def configure_section_layout(
+    section, pg_num_fmt: str = "decimal", pg_num_start: int = 1
+) -> None:
+    """Setzt DIN-A4-Seitenränder, bare PAGE-Kopfzeile (2 cm oben, rechts) und Seitennummern-Format."""
+    section.page_width = Cm(21.0)
+    section.page_height = Cm(29.7)
+    section.left_margin = Cm(3.5)
+    section.right_margin = Cm(2.5)
+    section.top_margin = Cm(3.0)
+    section.bottom_margin = Cm(2.0)
+    section.header_distance = Cm(2.0)
+    section.footer_distance = Cm(1.0)
+
+    # Eigene Kopf-/Fußzeile pro Abschnitt, damit keine Verknüpfungsartefakte entstehen
+    section.header.is_linked_to_previous = False
+    section.footer.is_linked_to_previous = False
+
+    hp = section.header.paragraphs[0]
+    hp.text = ""
+    hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    hp.paragraph_format.line_spacing = 1.0
+    hp.paragraph_format.space_before = Pt(0)
+    hp.paragraph_format.space_after = Pt(0)
+    add_field(hp, "PAGE", "1", size_pt=11.0, color=BODY_COLOR, italic=False)
+
+    fp = section.footer.paragraphs[0]
+    fp.text = ""
+
+    # OOXML <w:pgNumType w:fmt="..." w:start="..."/>
+    sect_pr = section._sectPr
+    for child in list(sect_pr):
+        if child.tag == qn("w:pgNumType"):
+            sect_pr.remove(child)
+    pg_num = OxmlElement("w:pgNumType")
+    pg_num.set(qn("w:fmt"), pg_num_fmt)
+    pg_num.set(qn("w:start"), str(pg_num_start))
+    sect_pr.append(pg_num)
 
 
 def configure_styles(doc: Document) -> None:
-    section = doc.sections[0]
-    section.page_width = Cm(21.0)
-    section.page_height = Cm(29.7)
-    section.top_margin = Cm(2.1)
-    section.bottom_margin = Cm(2.0)
-    section.left_margin = Cm(2.1)
-    section.right_margin = Cm(2.1)
-    section.header_distance = Cm(1.0)
-    section.footer_distance = Cm(1.0)
+    # Abschnitt 1 (Verzeichnisse): große römische Ziffern (I, II, ...)
+    configure_section_layout(doc.sections[0], pg_num_fmt="upperRoman", pg_num_start=1)
 
+    # Normal: Arial 11 pt, 1,5-facher Zeilenabstand, Blocksatz, doppelter Absatzabstand
     normal = doc.styles["Normal"]
     normal.font.name = FONT_NAME
-    normal.font.size = Pt(9.8)
+    normal.font.size = Pt(11.0)
     normal.font.color.rgb = BODY_COLOR
-    normal.paragraph_format.line_spacing = 1.16
-    normal.paragraph_format.space_after = Pt(4.5)
+    normal.paragraph_format.line_spacing = 1.5
+    normal.paragraph_format.space_before = Pt(0)
+    normal.paragraph_format.space_after = Pt(16.5)
     normal.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
+    # Ebene 1: 16 pt fett, linksbündig, einfacher Zeilenabstand, Abstand davor > danach
     h1 = doc.styles["Heading 1"]
     h1.font.name = FONT_NAME
-    h1.font.size = Pt(15.0)
+    h1.font.size = Pt(16.0)
     h1.font.bold = True
     h1.font.color.rgb = NAVY
-    h1.paragraph_format.space_before = Pt(14)
-    h1.paragraph_format.space_after = Pt(6)
+    h1.paragraph_format.line_spacing = 1.0
+    h1.paragraph_format.space_before = Pt(28)
+    h1.paragraph_format.space_after = Pt(9)
     h1.paragraph_format.keep_with_next = True
     h1.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
 
+    # Ebene 2: 14 pt fett, linksbündig, einfacher Zeilenabstand, Abstand davor > danach
     h2 = doc.styles["Heading 2"]
     h2.font.name = FONT_NAME
-    h2.font.size = Pt(11.8)
+    h2.font.size = Pt(14.0)
     h2.font.bold = True
     h2.font.color.rgb = SLATE_BLUE
-    h2.paragraph_format.space_before = Pt(10)
-    h2.paragraph_format.space_after = Pt(3.5)
+    h2.paragraph_format.line_spacing = 1.0
+    h2.paragraph_format.space_before = Pt(22)
+    h2.paragraph_format.space_after = Pt(7)
     h2.paragraph_format.keep_with_next = True
     h2.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
 
+    # Ebene 3: 12 pt fett, linksbündig, einfacher Zeilenabstand, Abstand davor > danach
     h3 = doc.styles["Heading 3"]
     h3.font.name = FONT_NAME
-    h3.font.size = Pt(10.3)
+    h3.font.size = Pt(12.0)
     h3.font.bold = True
     h3.font.color.rgb = SLATE_MID
-    h3.paragraph_format.space_before = Pt(7)
-    h3.paragraph_format.space_after = Pt(2)
+    h3.paragraph_format.line_spacing = 1.0
+    h3.paragraph_format.space_before = Pt(18)
+    h3.paragraph_format.space_after = Pt(5)
     h3.paragraph_format.keep_with_next = True
     h3.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
 
-    # Kopfzeile
-    header = section.header
-    hp = header.paragraphs[0]
-    hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    hp.paragraph_format.space_after = Pt(2)
-    hrun = hp.add_run("Projektdokumentation – Table Tennis RL")
-    set_run_font(hrun, size_pt=8.3, italic=True, color=MUTED_COLOR)
-    add_bottom_border(hp, color=BORDER_HEX, sz="4", space="2")
-
-    # Fußzeile mit Seitenzahl
-    footer = section.footer
-    fp = footer.paragraphs[0]
-    fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    fp.paragraph_format.space_before = Pt(2)
-    r_prefix = fp.add_run("Seite ")
-    set_run_font(r_prefix, size_pt=8.5, color=MUTED_COLOR)
-    add_field(fp, "PAGE", "1")
-    r_mid = fp.add_run(" von ")
-    set_run_font(r_mid, size_pt=8.5, color=MUTED_COLOR)
-    add_field(fp, "NUMPAGES", "9")
-    # Obere Linie in der Fußzeile
-    p_pr = fp._p.get_or_add_pPr()
-    p_pr.append(
-        parse_xml(
-            f'<w:pBdr {nsdecls("w")}><w:top w:val="single" w:sz="4" w:space="2" w:color="{BORDER_HEX}"/></w:pBdr>'
-        )
+    # Inhaltsverzeichnis-Ebenen entsprechend einrücken (echte integrierte Word-Stile toc 1/2/3)
+    ensure_toc_style(
+        doc, "TOC1", "toc 1", left_indent_cm=0.0, bold=True, space_after_pt=4.0
+    )
+    ensure_toc_style(
+        doc, "TOC2", "toc 2", left_indent_cm=0.6, bold=False, space_after_pt=2.5
+    )
+    ensure_toc_style(
+        doc, "TOC3", "toc 3", left_indent_cm=1.2, bold=False, space_after_pt=2.0
     )
 
 
@@ -257,37 +415,53 @@ def add_h1(doc: Document, text: str, page_break_before: bool = False):
     p = doc.add_heading(text, level=1)
     if page_break_before:
         p.paragraph_format.page_break_before = True
-    add_bottom_border(p, color="0EA5E9", sz="10", space="2")
+    p.paragraph_format.line_spacing = 1.0
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    for r in p.runs:
+        set_run_font(r, size_pt=16.0, bold=True, color=NAVY)
     return p
 
 
 def add_h2(doc: Document, text: str):
-    return doc.add_heading(text, level=2)
-
-
-def add_h3(doc: Document, text: str):
-    return doc.add_heading(text, level=3)
-
-
-def add_body(doc: Document, text: str, space_after: float = 4.5):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_after = Pt(space_after)
-    r = p.add_run(text)
-    set_run_font(r, size_pt=9.6)
+    p = doc.add_heading(text, level=2)
+    p.paragraph_format.line_spacing = 1.0
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    for r in p.runs:
+        set_run_font(r, size_pt=14.0, bold=True, color=SLATE_BLUE)
     return p
 
 
-def add_rich_bullet(doc: Document, lead: str, text: str, space_after: float = 2.5):
-    p = doc.add_paragraph(style="List Bullet")
+def add_h3(doc: Document, text: str):
+    p = doc.add_heading(text, level=3)
+    p.paragraph_format.line_spacing = 1.0
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    for r in p.runs:
+        set_run_font(r, size_pt=12.0, bold=True, color=SLATE_MID)
+    return p
+
+
+def add_body(doc: Document, text: str, space_after: float = 16.5):
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.line_spacing = 1.5
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = 1.13
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    r = p.add_run(text)
+    set_run_font(r, size_pt=11.0)
+    return p
+
+
+def add_rich_bullet(doc: Document, lead: str, text: str, space_after: float = 8.0):
+    p = doc.add_paragraph(style="List Bullet")
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.line_spacing = 1.5
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(space_after)
     if lead:
         r_lead = p.add_run(lead)
-        set_run_font(r_lead, size_pt=9.4, bold=True, color=NAVY)
+        set_run_font(r_lead, size_pt=11.0, bold=True, color=NAVY)
     r_text = p.add_run(text)
-    set_run_font(r_text, size_pt=9.4)
+    set_run_font(r_text, size_pt=11.0)
     return p
 
 
@@ -298,11 +472,10 @@ def add_callout(
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     tbl.autofit = False
     cell = tbl.cell(0, 0)
-    cell.width = Cm(16.8)
+    cell.width = Cm(TEXT_WIDTH_CM)
     set_cell_shading(cell, CALLOUT_BG_HEX)
-    set_cell_margins(cell, top=90, bottom=90, left=150, right=140)
-    tc_pr = cell._tc.get_or_add_tcPr()
-    tc_pr.append(
+    set_cell_margins(cell, top=90, bottom=90, left=140, right=130)
+    cell._tc.get_or_add_tcPr().append(
         parse_xml(
             f'<w:tcBorders {nsdecls("w")}>'
             f'  <w:left w:val="single" w:sz="18" w:space="0" w:color="{border_hex}"/>'
@@ -315,18 +488,19 @@ def add_callout(
     set_row_cant_split(tbl.rows[0])
 
     p = cell.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.line_spacing = 1.35
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.line_spacing = 1.14
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     rt = p.add_run(f"{title} ")
-    set_run_font(rt, size_pt=9.3, bold=True, color=NAVY)
+    set_run_font(rt, size_pt=10.5, bold=True, color=NAVY)
     rb = p.add_run(text)
-    set_run_font(rb, size_pt=9.3, color=BODY_COLOR)
+    set_run_font(rb, size_pt=10.5, color=BODY_COLOR)
 
     spacer = doc.add_paragraph()
+    spacer.paragraph_format.line_spacing = 1.0
     spacer.paragraph_format.space_before = Pt(0)
-    spacer.paragraph_format.space_after = Pt(4)
+    spacer.paragraph_format.space_after = Pt(14)
 
 
 def add_styled_table(
@@ -334,7 +508,7 @@ def add_styled_table(
     headers: list[str],
     rows: list[list[str]],
     col_widths_cm: list[float],
-    font_size: float = 8.4,
+    font_size: float = 9.0,
     caption: str | None = None,
 ):
     tbl = doc.add_table(rows=1 + len(rows), cols=len(headers))
@@ -342,7 +516,6 @@ def add_styled_table(
     tbl.autofit = False
     set_table_borders(tbl)
 
-    # Kopfzeile
     hdr_row = tbl.rows[0]
     set_row_header(hdr_row)
     set_row_cant_split(hdr_row)
@@ -351,16 +524,15 @@ def add_styled_table(
         cell.width = Cm(width_cm)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         set_cell_shading(cell, ACCENT_HEX)
-        set_cell_margins(cell, top=75, bottom=75, left=95, right=95)
+        set_cell_margins(cell, top=65, bottom=65, left=80, right=80)
         p = cell.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.line_spacing = 1.1
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(0)
-        p.paragraph_format.line_spacing = 1.08
         r = p.add_run(text)
         set_run_font(r, size_pt=font_size, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF))
 
-    # Datenzeilen
     for r_idx, row_data in enumerate(rows):
         row = tbl.rows[r_idx + 1]
         set_row_cant_split(row)
@@ -370,12 +542,12 @@ def add_styled_table(
             cell.width = Cm(width_cm)
             cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
             set_cell_shading(cell, bg)
-            set_cell_margins(cell, top=60, bottom=60, left=95, right=95)
+            set_cell_margins(cell, top=55, bottom=55, left=80, right=80)
             p = cell.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            p.paragraph_format.line_spacing = 1.15
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(0)
-            p.paragraph_format.line_spacing = 1.10
             r = p.add_run(text)
             set_run_font(
                 r,
@@ -384,7 +556,6 @@ def add_styled_table(
                 color=(NAVY if c_idx == 0 else BODY_COLOR),
             )
 
-    # Spaltenbreiten explizit im tblGrid setzen (für LibreOffice/Word-Treue)
     tbl_grid = tbl._tbl.tblGrid
     if tbl_grid is not None:
         for grid_col, width_cm in zip(tbl_grid.gridCol_lst, col_widths_cm):
@@ -393,60 +564,132 @@ def add_styled_table(
     if caption:
         cp = doc.add_paragraph()
         cp.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        cp.paragraph_format.space_before = Pt(2.5)
-        cp.paragraph_format.space_after = Pt(6)
+        cp.paragraph_format.line_spacing = 1.0
+        cp.paragraph_format.space_before = Pt(3)
+        cp.paragraph_format.space_after = Pt(16)
         r = cp.add_run(caption)
-        set_run_font(r, size_pt=8.2, italic=True, color=MUTED_COLOR)
+        set_run_font(r, size_pt=9.0, italic=True, color=MUTED_COLOR)
     else:
         sp = doc.add_paragraph()
+        sp.paragraph_format.line_spacing = 1.0
         sp.paragraph_format.space_before = Pt(0)
-        sp.paragraph_format.space_after = Pt(4)
+        sp.paragraph_format.space_after = Pt(12)
 
     return tbl
 
 
-def add_figure(doc: Document, image_path: str, width_cm: float, caption: str) -> None:
+def add_figure(
+    doc: Document, image_path: str, width_cm: float, label_num: str, description: str
+) -> None:
+    """Fügt eine zentrierte Abbildung mit kapitelbasierter Nummerierung (z. B. 2-1) und SEQ-Feld ein."""
     p_img = doc.add_paragraph()
     p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_img.paragraph_format.space_before = Pt(5)
-    p_img.paragraph_format.space_after = Pt(2)
+    p_img.paragraph_format.line_spacing = 1.0
+    p_img.paragraph_format.space_before = Pt(6)
+    p_img.paragraph_format.space_after = Pt(3)
     p_img.paragraph_format.keep_with_next = True
-    run = p_img.add_run()
-    run.add_picture(image_path, width=Cm(width_cm))
+    p_img.add_run().add_picture(image_path, width=Cm(width_cm))
 
     p_cap = doc.add_paragraph()
     p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_cap.paragraph_format.space_before = Pt(1)
-    p_cap.paragraph_format.space_after = Pt(7)
-    r = p_cap.add_run(caption)
-    set_run_font(r, size_pt=8.3, italic=True, color=MUTED_COLOR)
+    p_cap.paragraph_format.line_spacing = 1.0
+    p_cap.paragraph_format.space_before = Pt(2)
+    p_cap.paragraph_format.space_after = Pt(16)
+
+    r_pre = p_cap.add_run("Abbildung ")
+    set_run_font(r_pre, size_pt=9.5, italic=True, color=MUTED_COLOR)
+    add_field(
+        p_cap,
+        "SEQ Abbildung \\* ARABIC",
+        label_num,
+        size_pt=9.5,
+        color=MUTED_COLOR,
+        italic=True,
+    )
+    r_post = p_cap.add_run(f": {description}")
+    set_run_font(r_post, size_pt=9.5, italic=True, color=MUTED_COLOR)
+
+
+def add_dir_heading(doc: Document, title: str) -> None:
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.line_spacing = 1.0
+    p.paragraph_format.space_before = Pt(14)
+    p.paragraph_format.space_after = Pt(10)
+    p.paragraph_format.keep_with_next = True
+    r = p.add_run(title)
+    set_run_font(r, size_pt=16.0, bold=True, color=NAVY)
 
 
 def add_toc_page(doc: Document) -> None:
-    p_title = doc.add_paragraph()
-    p_title.paragraph_format.space_before = Pt(6)
-    p_title.paragraph_format.space_after = Pt(10)
-    r_title = p_title.add_run("Inhaltsverzeichnis")
-    set_run_font(r_title, size_pt=17.0, bold=True, color=NAVY)
-    add_bottom_border(p_title, color="0EA5E9", sz="12", space="4")
+    add_dir_heading(doc, "Inhalt")
 
     p_toc = doc.add_paragraph()
+    p_toc.paragraph_format.line_spacing = 1.3
     p_toc.paragraph_format.space_before = Pt(4)
-    p_toc.paragraph_format.space_after = Pt(12)
+    p_toc.paragraph_format.space_after = Pt(14)
     p_toc.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
     add_field(
         p_toc,
         'TOC \\o "1-3" \\h \\z \\u',
         "Bitte öffnen Sie das Dokument in Microsoft Word oder LibreOffice Writer und aktualisieren Sie dieses Feld (Rechtsklick → „Felder aktualisieren“), um das Inhaltsverzeichnis inklusive Seitenzahlen zu füllen.",
-    )
-
-    add_callout(
-        doc,
-        "Hinweis zum Dokument:",
-        "Sämtliche technischen Daten, Messwerte und Abbildungen basieren unmittelbar auf dem aktuellen Stand des Projekt-Repositories table-tennis-rl.",
+        size_pt=10.5,
+        color=MUTED_COLOR,
     )
 
     doc.add_page_break()
+
+
+def add_list_of_figures_and_abbreviations(doc: Document) -> None:
+    add_dir_heading(doc, "Abbildungsverzeichnis")
+
+    p_lof = doc.add_paragraph()
+    p_lof.paragraph_format.line_spacing = 1.3
+    p_lof.paragraph_format.space_before = Pt(2)
+    p_lof.paragraph_format.space_after = Pt(16)
+    p_lof.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    add_field(
+        p_lof,
+        'TOC \\h \\z \\c "Abbildung"',
+        "Bitte aktualisieren Sie dieses Feld in Microsoft Word oder LibreOffice Writer (Rechtsklick → „Felder aktualisieren“), um das Abbildungsverzeichnis inklusive Seitenzahlen zu füllen.",
+        size_pt=10.5,
+        color=MUTED_COLOR,
+    )
+
+    add_dir_heading(doc, "Abkürzungsverzeichnis")
+
+    add_styled_table(
+        doc,
+        ["Abkürzung", "Bedeutung"],
+        [
+            ["3D", "Dreidimensional"],
+            ["CPU", "Central Processing Unit (Hauptprozessor)"],
+            ["DoF", "Degrees of Freedom (Freiheitsgrade)"],
+            ["FPS", "Frames per Second (Bilder pro Sekunde)"],
+            ["ITTF", "International Table Tennis Federation (Tischtennis-Weltverband)"],
+            ["KI", "Künstliche Intelligenz"],
+            ["LLM", "Large Language Model (großes Sprachmodell)"],
+            ["Mio.", "Millionen"],
+            [
+                "MLP",
+                "Multi-Layer Perceptron (mehrschichtiges künstliches neuronales Netz)",
+            ],
+            ["Obs", "Observation (Beobachtung des Umgebungszustands)"],
+            ["PD-Regler", "Proportional-Differential-Regler"],
+            ["PPO", "Proximal Policy Optimization (On-Policy-Algorithmus)"],
+            ["Quat.", "Quaternion (vierdimensionale Darstellung einer Rotation)"],
+            ["RL", "Reinforcement Learning (bestärkendes Lernen)"],
+            ["SAC", "Soft Actor-Critic (Off-Policy-Algorithmus)"],
+            ["SB3", "Stable-Baselines3 (Python-Bibliothek für Reinforcement Learning)"],
+            ["Vel. / ω", "Velocity (lineare Geschwindigkeit) / Winkelgeschwindigkeit"],
+            [
+                "XML",
+                "Extensible Markup Language (Auszeichnungssprache der MuJoCo-Szene)",
+            ],
+        ],
+        [3.2, 11.8],
+        font_size=9.2,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -459,8 +702,13 @@ def build_document() -> None:
     configure_styles(doc)
     enable_update_fields_on_open(doc)
 
-    # Seite 1: Inhaltsverzeichnis
+    # Abschnitt 1 (I, II, ...): Inhaltsverzeichnis, Abbildungs- und Abkürzungsverzeichnis
     add_toc_page(doc)
+    add_list_of_figures_and_abbreviations(doc)
+
+    # Abschnitt 2 (1, 2, 3, ...): Eigentlicher Inhalt (Kapitel 1–5)
+    content_section = doc.add_section(WD_SECTION.NEW_PAGE)
+    configure_section_layout(content_section, pg_num_fmt="decimal", pg_num_start=1)
 
     # -----------------------------------------------------------------------
     # 1. Projektziel und Einordnung
@@ -470,39 +718,39 @@ def build_document() -> None:
     add_h2(doc, "1.1 Motivation und Aufgabenstellung")
     add_body(
         doc,
-        "Reinforcement Learning (RL) ermöglicht es autonomen Agenten, komplexe Bewegungs- und Regelungsaufgaben durch wiederholte Interaktion mit einer Umgebung eigenständig zu erlernen. Tischtennis eignet sich hierfür in besonderer Weise als anspruchsvolles Anwendungsbeispiel: Ein extrem leichter Ball (2,7 g, 40 mm Durchmesser) erfordert präzise Timing-Entscheidungen, hochfrequente Kontaktphysik und eine abgestimmte 3D-Steuerung von Position und Schlägerorientierung.",
+        "Reinforcement Learning (RL) ermöglicht es autonomen Agenten, komplexe Bewegungs- und Regelungsaufgaben durch wiederholte Interaktion mit einer Umgebung eigenständig zu erlernen. Tischtennis eignet sich hierfür in besonderer Weise als anspruchsvolles Anwendungsbeispiel: Ein extrem leichter Ball mit einem Gewicht von 2,7 g und einem Durchmesser von 40 mm erfordert präzise Timing-Entscheidungen, hochfrequente Kontaktphysik und eine abgestimmte dreidimensionale Steuerung von Position und Schlägerorientierung.",
     )
     add_body(
         doc,
-        "Ziel des Projekts „Table Tennis RL“ ist die Entwicklung einer physikalisch kalibrierten 3D-Tischtennissimulation auf Basis von MuJoCo und Gymnasium sowie das Training eines RL-Agenten mit Stable-Baselines3. Der Agent soll einen aus variablen Startpositionen fallenden bzw. aufspringenden Ball regelkonform, zuverlässig und druckvoll über das Netz auf die gegnerische Tischhälfte schlagen.",
+        "Ziel des Projekts „Table Tennis RL“ ist die Entwicklung einer physikalisch kalibrierten dreidimensionalen Tischtennissimulation auf Basis von MuJoCo und Gymnasium sowie das Training eines RL-Agenten mit Stable-Baselines3. Der Agent soll einen aus variablen Startpositionen fallenden beziehungsweise aufspringenden Ball regelkonform, zuverlässig und druckvoll über das Netz auf die gegnerische Tischhälfte schlagen.",
     )
 
     add_h2(doc, "1.2 Anforderungen an Simulation und Agent")
     add_rich_bullet(
         doc,
         "Physikalisch plausible Kontakt- und Flugdynamik: ",
-        "Modellierung eines nach offiziellen ITTF-Maßen dimensionierten Tischtennistisches (2,74 × 1,525 × 0,76 m) inklusive Netz (15,25 cm), 40-mm-Ball und mehrschichtigem Schläger (179 g) mit realitätsnah kalibriertem Rücksprungverhalten.",
+        "Modellierung eines nach offiziellen ITTF-Maßen dimensionierten Tischtennistisches (Länge 2,74 m, Breite 1,525 m, Höhe 0,76 m) inklusive Netz (15,25 cm), einem 40-mm-Ball und einem mehrschichtigen Schläger (179 g) mit realitätsnah kalibriertem Rücksprungverhalten.",
     )
     add_rich_bullet(
         doc,
-        "Kontinuierliche 6-DoF-Schlägerführung: ",
-        "Steuerung der Zielposition im 3D-Raum sowie der 3D-Schlägerorientierung über Einheits-Quaternionen, um Winkel, Schlaghärte und Spin-Übertragung gezielt zu beeinflussen.",
+        "Kontinuierliche Schlägerführung in sechs Freiheitsgraden: ",
+        "Steuerung der Zielposition im dreidimensionalen Raum sowie der Schlägerorientierung über Einheits-Quaternionen, um Winkel, Schlaghärte und Spin-Übertragung gezielt zu beeinflussen.",
     )
     add_rich_bullet(
         doc,
         "Regelkonformes Verhalten ohne „Reward Hacking“: ",
-        "Erlaubt ist genau ein Kontakt mit dem Schlägerblatt (Holz oder Beläge) bei höchstens einem Aufsprung auf der eigenen Hälfte. Unsaubere Grifftreffer, Mehrfachkontakte (Nachführen/Jonglieren) sowie das Übergreifen über die gegnerische Tischhälfte sollen gezielt verhindert werden.",
+        "Erlaubt ist genau ein Kontakt mit dem Schlägerblatt (Holz oder Beläge) bei höchstens einem Aufsprung auf der eigenen Hälfte. Unsaubere Grifftreffer, Mehrfachkontakte (Nachführen oder Jonglieren) sowie das Übergreifen über die gegnerische Tischhälfte sollen gezielt verhindert werden.",
     )
     add_rich_bullet(
         doc,
         "Reproduzierbarkeit und Beobachtbarkeit: ",
-        "Deterministische Auswertbarkeit auf festen Zufalls-Seeds, Checkpoint-Persistenz inklusive Replay Buffer sowie ein vom Training entkoppeltes Rendering für Live-Viewer und Offscreen-Videos.",
+        "Deterministische Auswertbarkeit auf festen Zufalls-Seeds, Speicherung von Checkpoints inklusive Replay Buffer sowie ein vom Training entkoppeltes Rendering für Live-Viewer und Offscreen-Videos.",
     )
 
-    add_h2(doc, "1.3 Abgrenzung zum Vorversuch (ball-fallen-lassen)")
+    add_h2(doc, "1.3 Abgrenzung zum Vorversuch")
     add_body(
         doc,
-        "Auf dem separaten Git-Branch „ball-fallen-lassen“ befindet sich ein früher, minimalistischer 2D-Vorversuch auf Basis von matplotlib (BallDrop). Darin bewegte sich ein scheibenförmiger Agent in der Ebene mit diskreten MultiDiscrete-Aktionen unter Einsatz von PPO und VecNormalize lediglich unter einen senkrecht herabfallenden Punkt. Dieser Prototyp diente ausschließlich zum ersten Kennenlernen von Gymnasium und Stable-Baselines3 und wurde vor Beginn der eigentlichen 3D-MuJoCo-Umgebung table-tennis-rl bewusst abgeschlossen.",
+        "Auf dem separaten Git-Branch „ball-fallen-lassen“ befindet sich ein früher, minimalistischer zweidimensionaler Vorversuch auf Basis von matplotlib (BallDrop). Darin bewegte sich ein scheibenförmiger Agent in der Ebene mit diskreten MultiDiscrete-Aktionen unter Einsatz von Proximal Policy Optimization (PPO) und VecNormalize lediglich unter einen senkrecht herabfallenden Punkt. Dieser Prototyp diente ausschließlich zum ersten Kennenlernen von Gymnasium und Stable-Baselines3 und wurde vor Beginn der eigentlichen MuJoCo-Umgebung bewusst abgeschlossen.",
     )
 
     # -----------------------------------------------------------------------
@@ -522,22 +770,22 @@ def build_document() -> None:
             [
                 "Physik-Engine",
                 "MuJoCo",
-                "3D-Starrkörper- und Kontaktphysik mit 0,05 ms Zeitschritt (20 kHz, Newton-Solver, 50 Iterationen) für stabile Kollisionen des leichten Balls.",
+                "Starrkörper- und Kontaktphysik mit 0,05 ms Zeitschritt (20 kHz, Newton-Solver, 50 Iterationen) für stabile Kollisionen.",
             ],
             [
                 "RL-Schnittstelle",
                 "Gymnasium",
-                "Custom Environment table_tennis_rl/TableTennis-v0 mit normierten float32-Räumen ([-1, 1]) und FlattenObservation-Wrapper.",
+                "Umgebung table_tennis_rl/TableTennis-v0 mit normierten float32-Räumen ([-1, 1]) und FlattenObservation-Wrapper.",
             ],
             [
                 "RL-Algorithmen",
                 "Stable-Baselines3",
-                "On-Policy-Baseline (PPO) sowie sample-effizientes Off-Policy-Training (SAC) inkl. SubprocVecEnv-Parallelisierung und Replay-Buffer-Checkpointing.",
+                "On-Policy-Baseline (PPO) sowie sample-effizientes Off-Policy-Training (SAC) inkl. SubprocVecEnv und Replay-Buffer-Speicherung.",
             ],
             [
                 "Numerik & Video",
                 "NumPy & mediapy",
-                "Quaternionen-Mathematik, Vektornormierung und entkoppeltes Offscreen-Video-Rendering (60 FPS) bzw. passiver Echtzeit-Viewer.",
+                "Quaternionen-Mathematik, Vektornormierung und entkoppeltes Offscreen-Video-Rendering (60 FPS) bzw. Live-Viewer.",
             ],
             [
                 "Projektverwaltung",
@@ -545,46 +793,48 @@ def build_document() -> None:
                 "Saubere Paketstruktur (src/table_tennis_rl/) und reproduzierbare Installation über pip install -e .",
             ],
         ],
-        [3.3, 3.6, 9.9],
-        font_size=8.4,
-        caption="Tabelle 1: Übersicht des eingesetzten Technologie-Stacks und der jeweiligen Aufgaben im Projekt.",
+        [3.1, 3.3, 8.6],
+        font_size=8.8,
+        caption="Tabelle 2-1: Übersicht des eingesetzten Technologie-Stacks und der jeweiligen Aufgaben im Projekt.",
     )
 
     add_h2(doc, "2.2 Zusammenspiel von Agent, Gymnasium und MuJoCo")
     add_body(
         doc,
-        "Kern der Architektur ist die klare Trennung zwischen der RL-Steuerungslogik (src/table_tennis_rl/envs/table_tennis.py) und der physikalischen Simulation (src/table_tennis_rl/envs/mujoco_simulation.py). Pro env.step() – ausgeführt mit 30 Hz Aktionsfrequenz – sendet der Agent eine normierte Aktion an das Environment. Dieses skaliert die Werte in physikalische Zielgrößen (Zielposition und Ziel-Quaternion) und übergibt sie an einen internen PD-Regler in mujocoSimulation.",
+        "Kern der Architektur ist die klare Trennung zwischen der RL-Steuerungslogik (src/table_tennis_rl/envs/table_tennis.py) und der physikalischen Simulation (src/table_tennis_rl/envs/mujoco_simulation.py). Pro env.step() – ausgeführt mit einer Aktionsfrequenz von 30 Hz – sendet der Agent eine normierte Aktion an die Umgebung. Diese skaliert die Werte in physikalische Zielgrößen (Zielposition und Ziel-Quaternion) und übergibt sie an einen internen Proportional-Differential-Regler (PD-Regler) in mujocoSimulation.",
     )
     add_figure(
         doc,
         "docs/figures/architecture_diagram.png",
-        16.2,
-        "Abbildung 1: Systemarchitektur und Regelkreis von RL-Agent (30 Hz), Gymnasium-Environment, PD-Regler und MuJoCo-Physik (20 kHz).",
+        14.8,
+        "2-1",
+        "Systemarchitektur und Regelkreis von RL-Agent (30 Hz), Gymnasium-Umgebung, PD-Regler und MuJoCo-Physik (20 kHz).",
     )
     add_body(
         doc,
-        'Innerhalb eines einzigen env.step() führt MuJoCo rund 667 Substeps (1/30 s ÷ 0,00005 s) aus. Dabei werden die externen Kräfte und Drehmomente am Schläger kontinuierlich neu berechnet und sämtliche Ballkontakte über Flags protokolliert. Das optionale Rendering (render_mode="video" mit 60 FPS oder "human" in Echtzeit) ist vollständig vom 30-Hz-Takt entkoppelt, sodass im reinen Trainingsbetrieb (render_mode=None) kein Grafik-Overhead entsteht.',
+        'Innerhalb eines einzigen env.step() führt MuJoCo rund 667 Teilschritte aus. Dabei werden die externen Kräfte und Drehmomente am Schläger kontinuierlich neu berechnet und sämtliche Ballkontakte über Flags protokolliert. Das optionale Rendering (render_mode="video" mit 60 FPS oder „human“ in Echtzeit) ist vollständig vom 30-Hz-Takt entkoppelt, sodass im reinen Trainingsbetrieb kein Grafik-Overhead entsteht.',
     )
 
-    add_h2(doc, "2.3 Physikalische Modellierung und PD-Regelung")
+    add_h2(doc, "2.3 Physikalische Modellierung und Regelung")
     add_body(
         doc,
-        "Die gesamte 3D-Szene ist als MuJoCo-XML-Modell direkt in mujoco_simulation.py definiert. Tisch, Netz, Ball und Schläger orientieren sich an realen Größen- und Massenverhältnissen:",
+        "Die gesamte dreidimensionale Szene ist als XML-Modell direkt in mujoco_simulation.py definiert. Tisch, Netz, Ball und Schläger orientieren sich an realen Größen- und Massenverhältnissen.",
     )
     add_figure(
         doc,
         "assets/scene_overview.png",
-        16.2,
-        "Abbildung 2: Gesamtansicht des ITTF-Tischtennistisches mit Netz (links) sowie Detailansicht des 4-Geom-Schlägers und des 40-mm-Balls (rechts).",
+        14.8,
+        "2-2",
+        "Gesamtansicht des ITTF-Tischtennistisches mit Netz (links) sowie Detailansicht des Schlägers und des Balls (rechts).",
     )
 
     add_styled_table(
         doc,
         [
             "Kontaktpaar (Ball mit …)",
-            "solref (Dauer, Dämpfung)",
-            "solimp (d0, d_max, width)",
-            "Reibung (μ₁, μ₂)",
+            "solref (Dauer / Dämpfung)",
+            "solimp (d0 / d_max / Breite)",
+            "Reibung (μ₁ / μ₂)",
             "Wirkung",
         ],
         [
@@ -593,7 +843,7 @@ def build_document() -> None:
                 "0,004 / 0,024",
                 "0,95 / 0,999 / 0,0005",
                 "0,15 / 0,15",
-                "Rücksprung 25,68 cm aus 30 cm (ITTF-Tisch: ~23 cm; etwas elastischer, da ohne Luftwiderstand).",
+                "Rücksprung 25,68 cm aus 30 cm Fallhöhe (ITTF-Tisch: ca. 23 cm).",
             ],
             [
                 "Rote/schwarze Beläge",
@@ -603,14 +853,14 @@ def build_document() -> None:
                 "Hohe Griffigkeit für effektive Spin-Übertragung beim Schlag.",
             ],
             [
-                "Holzblatt (paddle_blade_wood)",
+                "Holzblatt",
                 "0,001 / 0,05",
                 "0,99 / 0,999 / 0,0001",
                 "0,30 / 0,30",
-                "Geringere Reibung bei Kanten-/Holztreffern, zählt als Blattkontakt.",
+                "Geringere Reibung bei Holztreffern, zählt als Blattkontakt.",
             ],
             [
-                "Holzgriff (paddle_handle_wood)",
+                "Holzgriff",
                 "0,001 / 0,05",
                 "0,99 / 0,999 / 0,0001",
                 "0,30 / 0,30",
@@ -621,168 +871,194 @@ def build_document() -> None:
                 "0,010 / 1,00",
                 "0,90 / 0,950 / 0,0010",
                 "0,20 / 0,20",
-                "Stark gedämpftes Abprallen beim Netztreffer (optisch aus 100 Kordeln).",
+                "Stark gedämpftes Abprallen beim Netztreffer.",
             ],
         ],
-        [4.0, 2.7, 3.0, 2.1, 5.0],
-        font_size=8.0,
-        caption="Tabelle 2: Ausgewählte MuJoCo-Kontaktparameter (alle Paare mit condim = 3) für Tisch, Schläger und Netz.",
+        [3.3, 2.5, 2.8, 1.9, 4.5],
+        font_size=8.2,
+        caption="Tabelle 2-2: Ausgewählte MuJoCo-Kontaktparameter (alle Paare mit condim = 3) für Tisch, Schläger und Netz.",
     )
 
     add_body(
         doc,
-        "Die Kalibrierung des Ball-Rücksprungs auf 25,68 cm aus 30 cm Fallhöhe bildet allerdings nur eine Annäherung an den offiziellen ITTF-Standard: Laut ITTF-Regel 2.1.3 (Technical Leaflet T1) soll ein Standardball auf einer Tischtennisplatte aus 30 cm Fallhöhe auf etwa 23 cm zurückspringen (Zulassungstoleranz 23–26 cm); der ursprünglich als Zielbereich herangezogene Korridor von 24–26 cm gehört hingegen zum ITTF-Balltest auf einem Stahlblock (Technical Leaflet T3, 30,5 cm Fallhöhe). Hinzu kommt, dass MuJoCo standardmäßig weder Luftwiderstand noch Magnus-Effekt simuliert und das Feder-Dämpfer-Kontaktmodell bei größeren Fallhöhen leicht elastischer reagiert (45,02 cm aus 50 cm bzw. 86,66 cm aus 100 cm Fallhöhe). Der Ball springt daher etwas höher und energiereicher zurück als ein realer Tischtennisball in Luft.",
+        "Die Kalibrierung des Ball-Rücksprungs auf 25,68 cm aus 30 cm Fallhöhe bildet allerdings nur eine Annäherung an den offiziellen ITTF-Standard: Laut Regel 2.1.3 (Technical Leaflet T1) soll ein Standardball auf einer Tischtennisplatte aus 30 cm Fallhöhe auf etwa 23 cm zurückspringen (Zulassungstoleranz 23 bis 26 cm). Der ursprünglich angepeilte Bereich von 24 bis 26 cm gilt hingegen für den ITTF-Balltest auf einem Stahlblock (Technical Leaflet T3, Fallhöhe 30,5 cm). Da MuJoCo zudem weder Luftwiderstand noch Magnus-Effekt simuliert, reagiert das Feder-Dämpfer-Kontaktmodell bei größeren Fallhöhen leicht elastischer (45,02 cm aus 50 cm beziehungsweise 86,66 cm aus 100 cm Fallhöhe).",
     )
     add_body(
         doc,
-        "Der Schläger besteht aus vier eigenständigen Kollisionsgeometrien mit einer Gesamtmasse von 179 g: ovales Holzblatt (6 mm, 65 g), roter und schwarzer Belag (je 2 mm, je 46 g) sowie Holzgriff (100 mm, 22 g). Da der Schläger über ein Freejoint frei im Raum beweglich ist, steuert ein zweistufiger PD-Regler dessen Bewegung über Kräfte und Drehmomente (data.xfrc_applied):",
+        "Der Schläger besteht aus vier eigenständigen Kollisionsgeometrien mit einer Gesamtmasse von 179 g: einem ovalen Holzblatt (6 mm dick, 65 g), dem roten und dem schwarzen Belag (jeweils 2 mm dick und 46 g schwer) sowie dem Holzgriff (100 mm lang, 22 g). Ein zweistufiger PD-Regler steuert den frei beweglichen Schläger über externe Kräfte und Drehmomente:",
     )
-    add_rich_bullet(
+
+    # Gleichung (2-1): Kraftgesetz des PD-Reglers
+    add_omml_equation(
         doc,
-        "Translationsregelung (Kraft): ",
-        "Aus der Differenz zwischen Ziel- und Ist-Position wird eine Wunschgeschwindigkeit abgeleitet (Verstärkung 4,0, begrenzt auf 8,0 m/s). Aus dem Geschwindigkeitsfehler folgt die Wunschbeschleunigung (Faktor 45,0). Multipliziert mit der Schlägermasse und inklusive Gravitationskompensation (-g) ergibt sich die anzuwendende Kraft, begrenzt auf maximal 20,0 N.",
+        "<m:r><m:t>F</m:t></m:r><m:r><m:t> = </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>m</m:t></m:r></m:e><m:sub><m:r><m:t>p</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> · </m:t></m:r>"
+        "<m:d><m:e>"
+        "<m:sSub><m:e><m:r><m:t>k</m:t></m:r></m:e><m:sub><m:r><m:t>v</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> · (</m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>v</m:t></m:r></m:e><m:sub><m:r><m:t>ziel</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> − </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>v</m:t></m:r></m:e><m:sub><m:r><m:t>ist</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t>) − </m:t></m:r><m:r><m:t>g</m:t></m:r>"
+        "</m:e></m:d>",
+        "2-1",
     )
-    add_rich_bullet(
+    add_body(
         doc,
-        "Rotationsregelung (Drehmoment): ",
-        "Zwischen Ziel- und aktuellem Einheits-Quaternion wird über die Quaternionen-Multiplikation (q_err = q_target · q_current⁻¹) der kürzeste 3D-Rotationsfehler berechnet (Negation bei negativem Skalarteil). Dieser speist eine begrenzte Wunsch-Winkelgeschwindigkeit (Faktor 4,0, max. 20,0 rad/s) und schließlich das Drehmoment (Faktor 0,05, begrenzt auf 0,5 Nm).",
+        "In Gleichung (2-1) bezeichnet m_p die Schlägermasse, k_v den Beschleunigungsfaktor (45,0), g die Erdbeschleunigung zur Gravitationskompensation und v_ziel die begrenzte Wunschgeschwindigkeit (maximal 8,0 m/s). Die resultierende Kraft F wird auf höchstens 20,0 N begrenzt. Analog berechnet der Rotationsregler gemäß Gleichung (2-2) den kürzesten Orientierungsfehler zwischen Ziel- und aktuellem Einheits-Quaternion und leitet daraus ein auf 0,5 Nm begrenztes Drehmoment ab:",
+    )
+
+    # Gleichung (2-2): Quaternion-Orientierungsfehler
+    add_omml_equation(
+        doc,
+        "<m:sSub><m:e><m:r><m:t>q</m:t></m:r></m:e><m:sub><m:r><m:t>err</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> = </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>q</m:t></m:r></m:e><m:sub><m:r><m:t>ziel</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> ⊗ </m:t></m:r>"
+        "<m:sSubSup><m:e><m:r><m:t>q</m:t></m:r></m:e><m:sub><m:r><m:t>ist</m:t></m:r></m:sub><m:sup><m:r><m:t>−1</m:t></m:r></m:sup></m:sSubSup>",
+        "2-2",
     )
 
     add_h2(doc, "2.4 Observations-, Aktions- und Belohnungsdesign")
     add_body(
         doc,
-        "Sämtliche Eingaben und Ausgaben des Environments werden in float32 auf das Intervall [-1, 1] (bzw. [0, 1] für die vertikale z-Koordinate) normiert und geclippt, um die Konvergenz der neuronalen Netze zu stabilisieren. Die finale Konfiguration (Training 4) verwendet eine 19-dimensionale Observation (via FlattenObservation zusammengefasst) und einen 7-dimensionalen Aktionsraum.",
+        "Sämtliche Eingaben und Ausgaben der Umgebung werden als float32-Werte auf das Intervall [-1, 1] (beziehungsweise [0, 1] für die vertikale z-Koordinate) normiert und begrenzt, um die Konvergenz der neuronalen Netze zu stabilisieren. Die finale Konfiguration nutzt eine 19-dimensionale Observation sowie einen siebendimensionalen Aktionsraum (Tabelle 2-3).",
     )
-
     add_styled_table(
         doc,
         [
             "Raum / Teilsignal",
-            "Dimension",
+            "Dim.",
             "Physikalischer Bereich",
-            "Normierter Raum",
-            "Verwendung in Training 4",
+            "Normiert",
+            "Status in Training 4",
         ],
         [
             [
                 "Obs: Ball-Position (x, y, z)",
-                "3D",
+                "3",
                 "x∈[-3,3], y∈[-2,2], z∈[0,3] m",
-                "[-1, 1] / [0, 1]",
-                "Aktiv (9D Ball-Observation gesamt)",
+                "[-1,1] / [0,1]",
+                "Aktiv (Ball gesamt: 9D)",
             ],
             [
                 "Obs: Ball-Geschwindigkeit",
-                "3D",
+                "3",
                 "[-30, 30] m/s pro Achse",
                 "[-1, 1]",
-                "Aktiv (Puffer für schnelle Abpraller)",
+                "Aktiv",
             ],
             [
                 "Obs: Ball-Rotation (Spin)",
-                "3D",
+                "3",
                 "[-500, 500] rad/s pro Achse",
                 "[-1, 1]",
                 "Aktiv",
             ],
             [
                 "Obs: Schläger-Position",
-                "3D",
+                "3",
                 "x∈[-4,4], y∈[-3,3], z∈[0,4] m",
-                "[-1, 1] / [0, 1]",
-                "Aktiv (10D Schläger-Observation gesamt)",
+                "[-1,1] / [0,1]",
+                "Aktiv (Schläger gesamt: 10D)",
             ],
             [
                 "Obs: Schläger-Geschwindigkeit",
-                "3D",
+                "3",
                 "[-8, 8] m/s pro Achse",
                 "[-1, 1]",
                 "Aktiv",
             ],
             [
-                "Obs: Schläger-Rotation (Quat.)",
-                "4D",
+                "Obs: Schläger-Quaternion",
+                "4",
                 "Einheits-Quaternion [w,x,y,z]",
                 "[-1, 1]",
                 "Aktiv",
             ],
             [
                 "Obs: Schläger-Winkelgeschw.",
-                "3D",
+                "3",
                 "[-20, 20] rad/s pro Achse",
                 "[-1, 1]",
-                "In Training 4 entfernt (in Training 3 aktiv)",
+                "Entfernt (in Training 3 aktiv)",
             ],
             [
                 "Action: Zielposition (x, y, z)",
-                "3D",
+                "3",
                 "x∈[-4,4], y∈[-3,3], z∈[0,4] m",
-                "[-1, 1] / [0, 1]",
-                "Aktiv (7D Action gesamt)",
+                "[-1,1] / [0,1]",
+                "Aktiv (Action gesamt: 7D)",
             ],
-            [
-                "Action: Ziel-Rotation (Quat.)",
-                "4D",
-                "Normiertes Quaternion [w,x,y,z]",
-                "[-1, 1]",
-                "Aktiv (Nullvektor → Identität [1,0,0,0])",
-            ],
+            ["Action: Ziel-Quaternion", "4", "Normiert [w,x,y,z]", "[-1, 1]", "Aktiv"],
             [
                 "Action: Ziel-Vel. & Ziel-ω",
-                "6D",
+                "6",
                 "[-8,8] m/s · [-20,20] rad/s",
                 "[-1, 1]",
-                "In Training 4 entfernt (in Training 3 aktiv)",
+                "Entfernt (in Training 3 aktiv)",
             ],
         ],
-        [4.1, 1.8, 4.1, 2.5, 4.3],
-        font_size=7.9,
-        caption="Tabelle 3: Normierte Observations- und Aktionsräume der finalen Konfiguration (19D / 7D) im Vergleich zur 22D/13D-Variante aus Training 3.",
+        [3.8, 1.1, 3.9, 2.4, 3.8],
+        font_size=8.1,
+        caption="Tabelle 2-3: Normierte Observations- und Aktionsräume der finalen Konfiguration (19D / 7D) im Vergleich zu Training 3.",
     )
 
     add_body(
         doc,
-        "Die Belohnungsfunktion (Reward) wurde so schlank und konkret wie möglich gehalten, damit der Agent das eigentliche Spielziel ohne unerwünschte Nebeneffekte verfolgt. Um eine ruhigere Wertskala für SAC zu erhalten, wurden ab Training 3 sämtliche Grundbelohnungen gegenüber Training 1/2 durch 10 geteilt. Eine Episode endet (terminated), sobald der Ball den Boden oder die gegnerische Tischhälfte berührt oder zum zweiten Mal auf der eigenen Hälfte aufspringt.",
+        "Die Belohnungsfunktion wurde bewusst schlank gehalten, damit der Agent das eigentliche Spielziel ohne unerwünschte Nebeneffekte verfolgt. Ab Training 3 wurden sämtliche Grundbelohnungen gegenüber den ersten beiden Stufen durch zehn geteilt, um eine ruhigere Wertskala für Soft Actor-Critic (SAC) zu erreichen. Der Geschwindigkeits- und Spin-Bonus beim Treffer der gegnerischen Hälfte berechnet sich gemäß Gleichung (2-3), die Annäherungs-Strafe vor dem ersten Ballkontakt gemäß Gleichung (2-4):",
+    )
+
+    # Gleichung (2-3): Echter Bruchstrich für Speed- und Spin-Bonus
+    add_omml_equation(
+        doc,
+        "<m:sSub><m:e><m:r><m:t>r</m:t></m:r></m:e><m:sub><m:r><m:t>bonus</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> = </m:t></m:r>"
+        "<m:f><m:num><m:r><m:t>‖</m:t></m:r><m:sSub><m:e><m:r><m:t>v</m:t></m:r></m:e><m:sub><m:r><m:t>Ball</m:t></m:r></m:sub></m:sSub><m:r><m:t>‖</m:t></m:r></m:num><m:den><m:r><m:t>15</m:t></m:r></m:den></m:f>"
+        "<m:r><m:t> + </m:t></m:r>"
+        "<m:f><m:num><m:r><m:t>‖</m:t></m:r><m:sSub><m:e><m:r><m:t>ω</m:t></m:r></m:e><m:sub><m:r><m:t>Ball</m:t></m:r></m:sub></m:sSub><m:r><m:t>‖</m:t></m:r></m:num><m:den><m:r><m:t>250</m:t></m:r></m:den></m:f>",
+        "2-3",
+    )
+
+    # Gleichung (2-4): Echter Bruchstrich für Annäherungs-Shaping
+    add_omml_equation(
+        doc,
+        "<m:sSub><m:e><m:r><m:t>r</m:t></m:r></m:e><m:sub><m:r><m:t>dist</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> = − </m:t></m:r>"
+        "<m:f><m:num><m:r><m:t>d</m:t></m:r></m:num><m:den><m:r><m:t>30 · 10</m:t></m:r></m:den></m:f>"
+        "<m:r><m:t> = − </m:t></m:r>"
+        "<m:f><m:num><m:r><m:t>d</m:t></m:r></m:num><m:den><m:r><m:t>300</m:t></m:r></m:den></m:f>",
+        "2-4",
     )
 
     add_styled_table(
         doc,
-        [
-            "Ereignis / Bedingung",
-            "Reward (Training 4)",
-            "Häufigkeit",
-            "Zweck im Lernprozess",
-        ],
+        ["Ereignis / Bedingung", "Reward", "Häufigkeit", "Zweck im Lernprozess"],
         [
             [
-                "Treffer gegnerische Tischhälfte",
+                "Treffer gegnerische Hälfte",
                 "+10,0",
                 "Episodenende",
                 "Hauptziel: regelkonformer Rückschlag übers Netz.",
             ],
             [
-                "Geschwindigkeits-Bonus bei Treffer",
-                "+ ||v_ball|| / 15",
+                "Geschwindigkeits- / Spin-Bonus",
+                "Gleichung (2-3)",
                 "Episodenende",
-                "Anreiz für dynamische, schnelle Schläge.",
-            ],
-            [
-                "Spin-Bonus bei Treffer",
-                "+ ||ω_ball|| / 250",
-                "Episodenende",
-                "Anreiz für Rotation und kontrollierte Blattneigung.",
+                "Anreiz für dynamische Schläge mit Rotation.",
             ],
             [
                 "Erster Schlägerblatt-Kontakt",
                 "+1,0",
                 "Max. 1× / Episode",
-                "Zwischenziel für zuverlässiges Balltreffen (0,1 s Cooldown).",
+                "Zwischenziel für Balltreffen (0,1 s Cooldown).",
             ],
             [
                 "Annäherung vor erstem Kontakt",
-                "− (d / 30) / 10",
-                "Pro Step (hits = 0)",
-                "Dichtes Shaping zum Finden des Balls im 3D-Raum.",
+                "Gleichung (2-4)",
+                "Pro Step",
+                "Dichtes Shaping zum Finden des Balls im Raum.",
             ],
             [
                 "Treffer mit Holzgriff",
@@ -791,21 +1067,21 @@ def build_document() -> None:
                 "Unterbindung unsauberer Grifftreffer (*0,1 s Cooldown).",
             ],
             [
-                "Zusätzlicher Schlägerkontakt (> 1)",
+                "Weiterer Schlägerkontakt (> 1)",
                 "−10,0",
                 "Pro Kontakt*",
-                "Striktes Verbot von Nachführen/Doppelschlägen.",
+                "Striktes Verbot von Nachführen und Doppelschlägen.",
             ],
             [
-                "Schläger über gegnerischer Hälfte",
+                "Schläger über gegner. Hälfte",
                 "−1 / 30",
                 "Pro Step (x < 0)",
-                "Verhindert Übergreifen/Nachfolgen über die Netzlinie.",
+                "Verhindert Nachfolgen über die Netzlinie.",
             ],
         ],
-        [4.8, 2.7, 2.8, 6.5],
-        font_size=8.0,
-        caption="Tabelle 4: Vollständige Reward-Struktur in Training 4 (aus src/table_tennis_rl/envs/table_tennis.py).",
+        [4.5, 2.5, 2.6, 5.4],
+        font_size=8.2,
+        caption="Tabelle 2-4: Vollständige Reward-Struktur in Training 4 (aus src/table_tennis_rl/envs/table_tennis.py).",
     )
 
     # -----------------------------------------------------------------------
@@ -816,7 +1092,7 @@ def build_document() -> None:
     add_h2(doc, "3.1 Entwicklung der Simulations- und Trainingsbasis")
     add_body(
         doc,
-        "Die Projektentwicklung erfolgte inkrementell in zwei Hauptphasen. Zunächst wurde die MuJoCo-Szene aufgebaut (Tisch, Netz, Ball, 4-Geom-Schläger), physikalisch kalibriert (25,68 cm Rücksprung aus 30 cm Fallhöhe) und mit dem PD-Regler sowie einer sauberen Gymnasium-API ausgestattet. Anschließend wurden die Agenten in vier aufeinander aufbauenden Experimenten (checkpoints/training-1 bis checkpoints/training-4) trainiert. Nach jedem Lauf wurden Schwachstellen in den jeweiligen erkenntnisse.txt-Dateien festgehalten und gezielt in der nächsten Iteration adressiert.",
+        "Die Projektentwicklung erfolgte inkrementell in zwei Hauptphasen. Zunächst wurde die MuJoCo-Szene aufgebaut, physikalisch kalibriert und mit dem PD-Regler sowie einer sauberen Gymnasium-Schnittstelle ausgestattet. Anschließend wurden die Agenten in vier aufeinander aufbauenden Experimenten trainiert. Nach jedem Lauf wurden Schwachstellen in den jeweiligen erkenntnisse.txt-Dateien festgehalten und gezielt in der nächsten Iteration adressiert.",
     )
 
     add_h2(doc, "3.2 Übersicht der vier Trainingsstufen")
@@ -824,111 +1100,100 @@ def build_document() -> None:
         doc,
         [
             "Stufe",
-            "Algorithmus & Setup",
-            "Startpositionen",
+            "Algorithmus",
+            "Startpose",
             "Obs / Action",
-            "Umfang",
-            "Ergebnis & Kernaussage",
+            "Umfang (bester)",
+            "Kernaussage",
         ],
         [
             [
-                "Training 1\n(2d28400)",
-                "PPO\n(1 CPU-Kern)",
-                "Statisch\n(fixe Startpose)",
-                "12D / 3D\n(Pos, fixe Rot.)",
-                "300k Steps\n(best: 260k)",
-                "Proof of Concept: Zuverlässiger Rückschlag aus fester Pose.",
+                "Training 1\n(bc00d8f)",
+                "PPO\n(1 Kern)",
+                "Statisch",
+                "12D / 3D",
+                "300k\n(best: 260k)",
+                "Machbarkeitsnachweis aus fester Startpose.",
             ],
             [
-                "Training 2\n(511f862)",
-                "PPO\n(1 CPU-Kern)",
-                "Zufällig\n(variabler Bereich)",
-                "12D / 3D\n(Pos, fixe Rot.)",
-                "3,04M Steps\n(best: 2,75M)",
-                "> 90 % Trefferquote, aber lange Trainingsdauer & Nachfolgen übers Netz.",
+                "Training 2\n(ea3fb75)",
+                "PPO\n(1 Kern)",
+                "Zufällig",
+                "12D / 3D",
+                "3,04 Mio.\n(best: 2,75 Mio.)",
+                "> 90 % Treffer, aber lange Dauer & Nachfolgen.",
             ],
             [
-                "Training 3\n(8f5c7a9)",
-                "SAC (6 Kerne,\nSubprocVecEnv)",
-                "Zufällig\n(wie Training 2)",
-                "22D / 13D\n(alle DoF aktiv)",
-                "480k Steps\n(abgebr.)",
-                "0 % Plattentreffer: 13D-Aktionsraum überfordert Exploration.",
+                "Training 3\n(1f96760)",
+                "SAC\n(6 Kerne)",
+                "Zufällig",
+                "22D / 13D",
+                "480k\n(abgebr.)",
+                "0 % Treffer: 13D überfordert Exploration.",
             ],
             [
                 "Training 4\n(main)",
-                "SAC (6 Kerne,\nSubprocVecEnv)",
-                "Zufällig\n(wie Training 2)",
-                "19D / 7D\n(Pos + Quat.)",
-                "1,50M Steps\n(best: 1,065M)",
-                "90 % bei 450k Steps; 100 % (100/100 Seeds) bei 1,065M Steps.",
+                "SAC\n(6 Kerne)",
+                "Zufällig",
+                "19D / 7D",
+                "1,50 Mio.\n(best: 1,065 Mio.)",
+                "90 % bei 450k; 100 % bei 1,065 Mio. Steps.",
             ],
         ],
-        [2.0, 2.7, 2.6, 2.4, 1.9, 5.2],
-        font_size=8.0,
-        caption="Tabelle 5: Gegenüberstellung der vier iterativen Trainingsstufen inkl. zugehöriger Git-Commits und jeweils bestem Checkpoint.",
+        [2.0, 2.0, 1.7, 2.0, 2.7, 4.6],
+        font_size=8.1,
+        caption="Tabelle 3-1: Gegenüberstellung der vier Trainingsstufen inkl. Git-Commits und jeweils bestem Checkpoint.",
     )
 
     add_callout(
         doc,
         "Hinweis zur Reproduktion älterer Trainingsstufen:",
-        "Da sich Observations-, Aktions- und Reward-Definitionen zwischen den Stufen geändert haben, muss zum Ansehen oder Auswerten der Checkpoints von training-1 bis training-3 auf den jeweils zugehörigen Git-Commit gewechselt werden (2d28400 für Training 1, 511f862 für Training 2, 8f5c7a9 für Training 3; Training 4 läuft direkt auf dem aktuellen Stand main). Zudem ist nicht immer der letzte gespeicherte Checkpoint der beste, sondern train_260000_steps (Training 1), train_2750000_steps (Training 2) und train_1065000_steps (Training 4).",
+        "Da sich Observations-, Aktions- und Reward-Definitionen zwischen den Stufen geändert haben, muss zum Ansehen oder Auswerten der Checkpoints von training-1 bis training-3 auf den zugehörigen Git-Commit gewechselt werden (bc00d8f für Training 1, ea3fb75 für Training 2 und 1f96760 für Training 3; Training 4 läuft direkt auf main). Außerdem ist nicht immer der letzte Checkpoint der beste, sondern train_260000_steps (Training 1), train_2750000_steps (Training 2) und train_1065000_steps (Training 4).",
     )
 
-    add_h2(doc, "3.3 Detailanalyse: Training 1 bis Training 4")
+    add_h2(doc, "3.3 Detailanalyse der vier Trainingsläufe")
 
-    add_h3(doc, "Training 1 – Proof of Concept mit statischem Start (PPO, 300k Steps)")
+    add_h3(doc, "3.3.1 Training 1 – Statischer Start")
     add_body(
         doc,
-        "Ziel war der Nachweis, dass PD-Regler, Kontaktphysik und Reward-Shaping grundsätzlich zusammenspielen. Ball (0,5; 0,25; 1,5 m) und Schläger (1,5; 0,0; 0,9 m) starteten fix, während das Schlägerblatt senkrecht arretiert war (3D-Aktion). Das Reward-Schema (+100 gegnerische Platte, +10 erster Kontakt, −10 zweiter Kontakt oder out_of_bounds) führte rasch zu gültigen Rückschlägen. In der Nachbetrachtung wurden jedoch vier Defizite identifiziert: fehlende Randomisierung der Startpositionen, keine Strafe für Grifftreffer, eine zu schwache Strafe lediglich für den zweiten (nicht jeden weiteren) Schlägerkontakt sowie ein potenzieller Fehlanreiz durch die out_of_bounds-Terminierung bei schnellen Bällen.",
+        "Ziel war der Nachweis, dass PD-Regler, Kontaktphysik und Belohnungsfunktion grundsätzlich zusammenspielen. Ball und Schläger starteten an festen Positionen, während das Schlägerblatt senkrecht arretiert war. Das Belohnungsschema führte rasch zu gültigen Rückschlägen. In der Nachbetrachtung wurden jedoch vier Defizite erkannt: fehlende Randomisierung der Startpositionen, keine Strafe für Grifftreffer, eine zu milde Strafe nur für den zweiten (nicht jeden weiteren) Schlägerkontakt sowie ein potenzieller Fehlanreiz durch die vorzeitige Beendigung bei Verlassen des Spielbereichs.",
     )
 
-    add_h3(
-        doc,
-        "Training 2 – Generalisierung auf zufällige Startpositionen (PPO, 3,04M Steps)",
-    )
+    add_h3(doc, "3.3.2 Training 2 – Zufällige Startpositionen")
     add_body(
         doc,
-        "Auf Basis von Training 1 wurden zufällige Startbereiche für Ball (x∈[0,3; 1,3], y∈[−0,7; 0,7], z∈[1,4; 2,5] m) und Schläger (x∈[1,62; 1,85], y∈[−0,6; 0,6], z∈[1,15; 1,5] m) eingeführt, die Griffstrafe aktiviert (−10), out_of_bounds entfernt und die Strafe für jeden zusätzlichen Schlägerkontakt auf −100 verschärft. Der PPO-Agent generalisierte erfolgreich auf über 90 % Trefferquote. Dennoch zeigten sich drei Grenzen: (1) geringe Sample-Effizienz auf einem CPU-Kern (über 3 Mio. Steps), (2) fehlende Schlaghärte und Spin-Kontrolle durch das starre Schlägerblatt sowie (3) häufiges Nachfolgen des Schlägers über die Netzlinie nach dem Schlag.",
+        "Auf Basis der ersten Erkenntnisse wurden zufällige Startbereiche für Ball und Schläger eingeführt, die Griffstrafe aktiviert (−10), die Spielfeldgrenzen-Terminierung entfernt und die Strafe für jeden zusätzlichen Schlägerkontakt auf −100 verschärft. Der Agent generalisierte erfolgreich auf über 90 % Trefferquote. Dennoch zeigten sich drei Grenzen: erstens eine geringe Effizienz auf einem einzelnen Prozessorkern, zweitens begrenzte Schlaghärte und Rotation durch das starre Blatt sowie drittens häufiges Nachfolgen des Schlägers über die Netzlinie.",
     )
 
-    add_h3(
-        doc,
-        "Training 3 – Vollausbau mit SAC und 6 CPU-Kernen (480k Steps, abgebrochen)",
-    )
+    add_h3(doc, "3.3.3 Training 3 – Vollausbau mit Soft Actor-Critic")
     add_body(
         doc,
-        "Um die Trainingsgeschwindigkeit zu erhöhen, erfolgte der Wechsel von On-Policy-PPO auf Off-Policy-SAC (Replay Buffer: 200.000 Transitions) in Kombination mit SubprocVecEnv auf 6 CPU-Kernen (gradient_steps = 6, automatisches Replay-Buffer-Checkpointing). Im Vergleich zu PPO kann SAC bereits gesammelte Erfahrungen aus dem Replay Buffer vielfach wiederverwenden, was eine deutlich höhere Sample-Effizienz verspricht. Gleichzeitig wurden jedoch sämtliche Freiheitsgrade auf einmal freigeschaltet (22D-Observation, 13D-Action aus Position, Geschwindigkeit, Quaternion und Winkelgeschwindigkeit), die Reward-Skala durch 10 geteilt sowie Speed-/Spin-Bonus und Netzübertritt-Strafe ergänzt. Der Agent fand bis 480k Steps keine konsistente Schlagstrategie (0 % Plattentreffer) und sprang hektisch im Raum umher. Der Lauf wurde daher als nicht erfolgversprechend abgebrochen.",
+        "Um die Trainingsgeschwindigkeit zu steigern, erfolgte der Wechsel von PPO auf SAC (Replay Buffer für 200.000 Übergänge) in Kombination mit SubprocVecEnv über sechs parallele Prozessorkerne. Gleichzeitig wurden sämtliche Freiheitsgrade auf einmal freigeschaltet (22 Dimensionen in der Observation und dreizehn Aktionsdimensionen), die Belohnungsskala durch zehn geteilt sowie der Geschwindigkeits- und Spin-Bonus und die Netzübertritt-Strafe ergänzt. Bis zu 480.000 Schritten fand der Agent jedoch keine konsistente Strategie (0 % Plattentreffer) und sprang hektisch umher, weshalb der Lauf abgebrochen wurde.",
     )
 
-    add_h3(
-        doc, "Training 4 – Durchbruch durch Aktionsraum-Reduktion (SAC, 1,50M Steps)"
-    )
+    add_h3(doc, "3.3.4 Training 4 – Reduzierter Aktionsraum")
     add_body(
         doc,
-        "Die zentrale Hypothese aus Training 3 war nicht ein Versagen von SAC, sondern die Überforderung der Exploration durch 13 Aktionsdimensionen – insbesondere die bei 30 Hz Aktionsfrequenz redundanten Ziel- und Winkelgeschwindigkeiten. In Training 4 wurde daher ausschließlich der Aktionsraum auf 7D (3D-Zielposition + 4D-Quaternion) fokussiert und die Schläger-Winkelgeschwindigkeit aus der Observation entfernt (19D). Das Ergebnis bestätigte die Hypothese eindrucksvoll: Bereits nach 450.000 Steps erreichte SAC eine Trefferquote von 90 % – rund 6× schneller (in Environment-Steps) als PPO in Training 2.",
+        "Die zentrale Hypothese aus Training 3 war die Überforderung der Exploration durch dreizehn Aktionsdimensionen – insbesondere die bei einer Aktionsfrequenz von 30 Hz redundanten Ziel- und Winkelgeschwindigkeiten. Daher wurde der Aktionsraum auf sieben Dimensionen (Zielposition und Quaternion) reduziert und die Schläger-Winkelgeschwindigkeit aus der Observation entfernt. Bereits nach 450.000 Schritten erreichte SAC eine Trefferquote von 90 % – rund sechsmal weniger Schritte als PPO in Training 2 (Abbildung 3-1).",
     )
 
     add_figure(
         doc,
         "assets/training_comparison_chart.png",
-        16.2,
-        "Abbildung 3: Deterministischer Lernkurven-Vergleich auf 30 festen Zufalls-Seeds (live aus den Checkpoints via asset-scripts/plot_learning_curves.py).",
+        14.8,
+        "3-1",
+        "Deterministischer Lernkurven-Vergleich auf 30 festen Zufalls-Seeds (live gemessen aus den Checkpoints).",
     )
 
     add_h2(doc, "3.4 Abschließende Evaluation des finalen Modells")
     add_body(
         doc,
-        "Für eine belastbare Abschlussbewertung wurden die besten Checkpoints aus Training 4 (train_1065000_steps und train_1485000_steps) deterministisch über src/agents/sac/evaluate-specific-checkpoint.py auf 100 festen Zufalls-Seeds ohne Auto-Reset ausgewertet. Abbildung 4 zeigt exemplarisch den Ablauf einer einzelnen Episode (Seed 0).",
+        "Für eine belastbare Abschlussbewertung wurden die beiden besten Checkpoints aus Training 4 deterministisch über src/agents/sac/evaluate-specific-checkpoint.py auf 100 festen Zufalls-Seeds ohne Auto-Reset ausgewertet (Tabelle 3-2). Abbildung 3-2 zeigt exemplarisch den Ablauf einer einzelnen regulären Episode.",
     )
 
     add_styled_table(
         doc,
-        [
-            "Metrik (100 feste Seeds)",
-            "Training 4 · 1.065.000 Steps",
-            "Training 4 · 1.485.000 Steps",
-        ],
+        ["Metrik (100 feste Seeds)", "1.065.000 Steps", "1.485.000 Steps"],
         [
             [
                 "Regelkonforme Treffer (gegnerische Platte)",
@@ -946,7 +1211,7 @@ def build_document() -> None:
                 EVAL_T4_1485["double_hits"],
             ],
             [
-                "Grifftreffer (paddle_handle_wood)",
+                "Grifftreffer (Holzgriff)",
                 EVAL_T4_1065["handle_hits"],
                 EVAL_T4_1485["handle_hits"],
             ],
@@ -966,16 +1231,17 @@ def build_document() -> None:
                 EVAL_T4_1485["avg_spin"],
             ],
         ],
-        [6.4, 5.2, 5.2],
-        font_size=8.3,
-        caption="Tabelle 6: Quantitative Abschlussevaluation der beiden besten SAC-Checkpoints aus Training 4 auf 100 festen Seeds.",
+        [6.4, 4.3, 4.3],
+        font_size=8.6,
+        caption="Tabelle 3-2: Quantitative Abschlussevaluation der beiden besten SAC-Checkpoints aus Training 4.",
     )
 
     add_figure(
         doc,
         "docs/figures/training4_sequence.png",
-        15.6,
-        "Abbildung 4: Bewegungssequenz (4 Einzelbilder) einer regulären Episode (Seed 0) des finalen SAC-Agenten (train_1065000_steps).",
+        14.6,
+        "3-2",
+        "Bewegungssequenz einer regulären Episode (Seed 0) des finalen SAC-Agenten (train_1065000_steps).",
     )
 
     # -----------------------------------------------------------------------
@@ -984,60 +1250,60 @@ def build_document() -> None:
     add_h1(doc, "4. Herausforderungen und Lösungsansätze")
     add_body(
         doc,
-        "Im Projektverlauf traten mehrere typische Herausforderungen an der Schnittstelle von Physiksimulation und Reinforcement Learning auf. Die sechs wichtigsten Problemfelder werden im Folgenden jeweils nach Problem, Ursache, Lösung und Ergebnis zusammengefasst.",
+        "Im Projektverlauf traten mehrere typische Herausforderungen an der Schnittstelle von Physiksimulation und Reinforcement Learning auf. Die sechs wichtigsten Problemfelder werden im Folgenden strukturiert nach Problem, Ursache, Lösung und Ergebnis dargestellt.",
     )
 
     challenges = [
         (
             "4.1 Kontaktphysik und Zeitschritt-Kalibrierung",
-            "Der sehr kleine und leichte Tischtennisball (r = 2 cm, m = 2,7 g) neigt bei zu großen Zeitschritten zu instabilen Kollisionen, unrealistischem Energiegewinn oder Durchdringung der Tischplatte.",
-            "Standard-Simulationsschritte (z. B. 2–5 ms) sind für den kurzen elastischen Kontakt des Balls zu grob; zudem bestimmen solref und solimp maßgeblich die Rückprallhöhe.",
+            "Der kleine und leichte Tischtennisball (Radius 2 cm, Masse 2,7 g) neigt bei zu großen Zeitschritten zu instabilen Kollisionen oder Durchdringung der Tischplatte.",
+            "Standard-Simulationsschritte sind für den sehr kurzen elastischen Kontakt des Balls zu grob; zudem bestimmen solref und solimp maßgeblich die Rückprallhöhe.",
             "Absenkung des MuJoCo-Zeitschritts auf 0,05 ms (20 kHz, Newton-Solver mit 50 Iterationen) und gezielte Kalibrierung der Kontaktpaare zwischen Ball und Platte.",
-            "Stabile Kollisionen ohne Durchtunneln und ein konsistenter Rücksprung von 25,68 cm aus 30 cm Fallhöhe – allerdings leicht oberhalb des ITTF-Tischrichtwerts (~23 cm) und wegen fehlendem Luftwiderstand sowie Feder-Dämpfer-Dynamik bei größeren Fallhöhen (z. B. 86,66 cm aus 100 cm) etwas elastischer als in der Realität.",
+            "Stabile Kollisionen ohne Durchtunneln und ein konsistenter Rücksprung von 25,68 cm aus 30 cm Fallhöhe – leicht oberhalb des ITTF-Tischrichtwerts (ca. 23 cm) und wegen fehlendem Luftwiderstand bei größeren Höhen etwas elastischer.",
         ),
         (
-            "4.2 3D-Orientierung über Quaternionen und PD-Regelung",
-            "Freie 3D-Schlägerrotationen sind über Euler-Winkel fehleranfällig (Gimbal Lock, Unstetigkeiten) und lassen sich nicht direkt als Sprungbefehle an die Physik übergeben.",
-            "Unstetige Winkelrepräsentationen erzeugen harte Sprünge im Aktionsraum und überfordern das Policy-Netz.",
-            "Durchgehende Nutzung normierter Einheits-Quaternionen [w, x, y, z] (inkl. Absicherung gegen Nullvektoren) sowie ein zweistufiger PD-Regler, der den kürzesten Rotationsfehler (q_target · q_current⁻¹) in begrenzte Drehmomente (≤ 0,5 Nm) umsetzt.",
-            "Glatte, physikalisch begrenzte Schlägerbewegungen ohne Sprünge; der Agent nutzt die Schlägerneigung aktiv für druckvolle Schläge mit Spin.",
+            "4.2 Dreidimensionale Orientierung über Quaternionen und Regelung",
+            "Freie Schlägerrotationen sind über Euler-Winkel fehleranfällig (Gimbal Lock, Unstetigkeiten) und lassen sich nicht direkt als Sprungbefehle an die Physik übergeben.",
+            "Unstetige Winkelrepräsentationen erzeugen harte Sprünge im Aktionsraum und erschweren das Lernen.",
+            "Durchgehende Nutzung normierter Einheits-Quaternionen sowie ein zweistufiger PD-Regler, der den kürzesten Rotationsfehler in begrenzte Drehmomente (maximal 0,5 Nm) umsetzt.",
+            "Glatte, physikalisch begrenzte Schlägerbewegungen ohne Sprünge; der Agent nutzt die Schlägerneigung aktiv für druckvolle Schläge mit Rotation.",
         ),
         (
             "4.3 Vermeidung von „Reward Hacking“",
-            "RL-Agenten finden konsequent Schlupflöcher in der Belohnungsfunktion: Im Projekt zeigte sich dies durch potenzielle Grifftreffer, mehrfaches Nachführen des Balls, zu vorsichtiges Spielen (out_of_bounds) sowie Nachfolgen übers Netz.",
+            "RL-Agenten finden konsequent Schlupflöcher in der Belohnungsfunktion: Im Projekt zeigte sich dies durch potenzielle Grifftreffer, mehrfaches Nachführen, zu vorsichtiges Spielen sowie Nachfolgen übers Netz.",
             "Unvollständig definierte Regeln und zu milde Strafen machen Regelverstöße lokal lohnender als einen sauberen Schlag.",
-            "Einführung eines 0,1-Sekunden-Kontakt-Cooldowns (ein echter Schlag zählt nicht mehrfach), eigene Kontaktklasse für den Holzgriff (−1,0), strenge Strafe für jeden weiteren Blattkontakt (−10,0), Entfernung von out_of_bounds sowie kontinuierliche Strafe für x < 0 (−1/30 pro Step).",
-            "0 Doppeltreffer und 0 Grifftreffer über 100 Test-Seeds im finalen Modell; der Schläger verbleibt sauber auf der eigenen Tischhälfte.",
+            "Einführung eines Kontakt-Cooldowns von 0,1 s, einer eigenen Kontaktklasse für den Holzgriff (−1,0), einer strengen Strafe für jeden weiteren Blattkontakt (−10,0), der Abschaffung der Spielfeldgrenzen-Strafe sowie einer kontinuierlichen Strafe für x < 0.",
+            "Kein einziger Doppeltreffer und kein einziger Grifftreffer über 100 Test-Seeds im finalen Modell; der Schläger verbleibt sauber auf der eigenen Tischhälfte.",
         ),
         (
-            "4.4 Sample-Effizienz und Parallelisierung (PPO vs. SAC)",
-            "PPO auf einem einzelnen CPU-Kern benötigte in Training 2 über 3 Millionen Steps und entsprechend lange Rechenzeit, um zuverlässig zu generalisieren.",
-            "On-Policy-Verfahren wie PPO verwerfen gesammelte Erfahrungen nach jedem Update-Schritt, und ein einzelner Simulationsprozess nutzt moderne Mehrkern-CPUs kaum aus.",
-            "Umstieg auf das Off-Policy-Verfahren SAC (buffer_size = 200.000) in Kombination mit SubprocVecEnv über 6 parallele CPU-Kerne (gradient_steps = 6) sowie synchrones Checkpointing von Modellgewichten und Replay Buffer.",
-            "Erheblich höherer Simulationsdurchsatz und ~6× bessere Sample-Effizienz: 90 % Trefferquote bereits nach 450k Steps statt ~2,5M–3,0M Steps.",
+            "4.4 Effizienz und Parallelisierung (PPO im Vergleich zu SAC)",
+            "PPO auf einem einzelnen Prozessorkern benötigte in Training 2 über drei Mio. Schritte und entsprechend lange Rechenzeit für eine stabile Generalisierung.",
+            "On-Policy-Verfahren verwerfen gesammelte Erfahrungen nach jedem Update, und ein einzelner Simulationsprozess nutzt Mehrkernprozessoren kaum aus.",
+            "Umstieg auf das Off-Policy-Verfahren SAC (Replay Buffer mit 200.000 Übergängen) kombiniert mit SubprocVecEnv über sechs parallele Kerne sowie synchroner Speicherung von Modell und Buffer.",
+            "Deutlich höherer Simulationsdurchsatz und rund sechsmal bessere Effizienz: 90 % Trefferquote bereits nach 450.000 Schritten.",
         ),
         (
-            "4.5 Fluch der Dimensionalität (13D- vs. 7D-Aktionsraum)",
-            "In Training 3 erreichte SAC trotz höherer Sample-Effizienz bis 480k Steps keinerlei Plattentreffer (0 %) und zeigte stark unruhiges Explorationsverhalten.",
-            "Die gleichzeitige Ausweitung von 3D auf 13D vergrößerte das Explorationsvolumen drastisch. Zusätzliche Ziel- und Winkelgeschwindigkeiten waren zudem bei 30 Hz Aktionsfrequenz gegenüber dem PD-Regler redundant.",
-            "Gezielte Reduktion des Aktionsraums auf 7D (Zielposition + Quaternion) sowie Entfernung der Schläger-Winkelgeschwindigkeit aus der Observation (19D).",
-            "Durchbruch in Training 4: ruhige, zielgerichtete Schlägerführung und 100 % Trefferquote beim Checkpoint 1.065.000 Steps.",
+            "4.5 Problematik der Dimensionalität des Aktionsraums",
+            "In Training 3 erreichte SAC bis zu 480.000 Schritten keinerlei Plattentreffer und zeigte stark unruhiges Explorationsverhalten.",
+            "Die gleichzeitige Ausweitung von drei auf dreizehn Aktionsdimensionen vergrößerte den Suchraum drastisch. Zusätzliche Ziel- und Winkelgeschwindigkeiten waren gegenüber dem PD-Regler redundant.",
+            "Gezielte Reduktion des Aktionsraums auf sieben Dimensionen (Zielposition und Quaternion) sowie Entfernung der Schläger-Winkelgeschwindigkeit aus der Observation.",
+            "Durchbruch in Training 4: ruhige, zielgerichtete Schlägerführung und eine Trefferquote von 100 % beim Checkpoint 1.065.000 Steps.",
         ),
         (
             "4.6 Entkopplung von Aktionsfrequenz und Rendering",
-            "Das Erzeugen von Videos (60 FPS) oder das Drosseln auf Echtzeit (human) darf weder die Trainingsfrequenz (30 Hz) verlangsamen noch die Physik beeinflussen.",
-            "Eine direkte Kopplung von Render-Rate und env.step()-Takt würde bei 30 Hz nur ruckelige Videos liefern oder den Trainingsdurchsatz massiv bremsen.",
-            'Trennung der Raten in TableTennisEnv und mujocoSimulation: Im Trainingsmodus (render_mode=None) erfolgt keinerlei Rendering; für "video" werden Frames nur bei Erreichen des nächsten 1/60-s-Zeitpunkts aufgenommen, für "human" per perf_counter synchronisiert.',
-            "Voller Trainingsdurchsatz ohne Grafik-Overhead sowie reproduzierbare 60-FPS-Videos mit identischem Reward-Verlauf wie im Trainingsmodus.",
+            "Das Erzeugen von Videos (60 FPS) oder das Drosseln auf Echtzeit darf weder den Trainingstakt (30 Hz) verlangsamen noch die Physik beeinflussen.",
+            "Eine direkte Kopplung von Render-Rate und env.step()-Takt würde ruckelige Videos liefern oder den Trainingsdurchsatz massiv bremsen.",
+            "Trennung der Frequenzen in TableTennisEnv und mujocoSimulation: Im Trainingsmodus entfällt das Rendering vollständig; Videos werden nur bei Erreichen des nächsten Frame-Zeitpunkts aufgenommen.",
+            "Voller Trainingsdurchsatz ohne Grafik-Overhead sowie reproduzierbare Videos mit identischem Belohnungsverlauf wie im Trainingsmodus.",
         ),
     ]
 
     for title, problem, cause, solution, result in challenges:
         add_h2(doc, title)
-        add_rich_bullet(doc, "Problem: ", problem, space_after=1.6)
-        add_rich_bullet(doc, "Ursache: ", cause, space_after=1.6)
-        add_rich_bullet(doc, "Lösung: ", solution, space_after=1.6)
-        add_rich_bullet(doc, "Ergebnis: ", result, space_after=3.5)
+        add_rich_bullet(doc, "Problem: ", problem, space_after=4.0)
+        add_rich_bullet(doc, "Ursache: ", cause, space_after=4.0)
+        add_rich_bullet(doc, "Lösung: ", solution, space_after=4.0)
+        add_rich_bullet(doc, "Ergebnis: ", result, space_after=10.0)
 
     # -----------------------------------------------------------------------
     # 5. Fazit und Ausblick
@@ -1047,11 +1313,11 @@ def build_document() -> None:
     add_h2(doc, "5.1 Zusammenfassung der Ergebnisse")
     add_body(
         doc,
-        "Das Projektziel wurde vollständig erreicht: Mit Table Tennis RL steht eine physikalisch kalibrierte, modular aufgebaute 3D-MuJoCo-Umgebung für Gymnasium zur Verfügung, in der ein autonomer SAC-Agent einen Tischtennisball aus zufälligen Startpositionen zu 100 % regelkonform (100/100 Test-Seeds, 0 Doppel- und 0 Grifftreffer) über das Netz auf die gegnerische Tischhälfte schlägt. Mit einer mittleren Aufprallgeschwindigkeit von 11,86 m/s und 102,4 rad/s Ballrotation nutzt das finale Modell die 6-DoF-Schlägerführung aktiv für dynamische Schläge und bleibt dabei sauber auf der eigenen Hälfte.",
+        "Das Projektziel wurde vollständig erreicht: Mit Table Tennis RL steht eine physikalisch kalibrierte, modular aufgebaute MuJoCo-Umgebung für Gymnasium zur Verfügung, in der ein autonomer SAC-Agent einen Tischtennisball aus zufälligen Startpositionen zu 100 % regelkonform (100 von 100 Test-Seeds ohne Doppel- oder Grifftreffer) über das Netz auf die gegnerische Tischhälfte schlägt. Mit einer mittleren Aufprallgeschwindigkeit von 11,86 m/s und einer Ballrotation von 102,4 rad/s nutzt das finale Modell die Schlägerführung aktiv für dynamische Schläge und bleibt sauber auf der eigenen Hälfte.",
     )
     add_body(
         doc,
-        "Besonders wertvoll war das systematische, iterative Vorgehen: Erst die Kombination aus präziser Physikkalibrierung, strengem Reward-Design gegen Reward Hacking, dem Wechsel auf parallelisiertes SAC sowie der bewussten Reduktion des Aktionsraums auf die wesentlichen 7 Freiheitsgrade führte zum Durchbruch.",
+        "Besonders wertvoll war das systematische, iterative Vorgehen: Erst die Kombination aus präziser Physikkalibrierung, strengem Belohnungsdesign gegen Reward Hacking, dem Wechsel auf parallelisiertes SAC sowie der bewussten Reduktion des Aktionsraums auf die wesentlichen sieben Freiheitsgrade führte zum Durchbruch.",
     )
 
     add_h2(doc, "5.2 Mögliche Erweiterungen")
@@ -1077,18 +1343,23 @@ def build_document() -> None:
     )
 
     # -----------------------------------------------------------------------
-    # 6. Verwendung von KI als Hilfsmittel (identisch zu README.md)
+    # Abschnitt 3 (i, ii, ...): Besonderer Endteil – KI-Hinweis
     # -----------------------------------------------------------------------
-    add_h1(doc, "6. Verwendung von KI als Hilfsmittel")
+    end_section = doc.add_section(WD_SECTION.NEW_PAGE)
+    configure_section_layout(end_section, pg_num_fmt="lowerRoman", pg_num_start=1)
+
+    add_h1(doc, "6. Verwendung von Künstlicher Intelligenz als Hilfsmittel")
     add_body(
         doc,
         "Im Rahmen dieses Projekts wurde Künstliche Intelligenz an geeigneten Stellen als Hilfsmittel eingesetzt. Zur Ideenfindung, Analyse, Konzeption, Problemdiagnose sowie zur Erstellung der Dokumentation kamen Large-Language-Model-Chatfenster (unter anderem Google Gemini, OpenAI ChatGPT und Anthropic Claude) sowie agentische Entwicklungswerkzeuge (unter anderem GitHub Copilot und Google Antigravity) zum Einsatz. Auf eine unkritische Übernahme von generiertem Code oder Dokumentationstexten wurde dabei konsequent verzichtet: Alle übernommenen Ergebnisse wurden zuvor vollständig nachvollzogen.",
     )
     p_exc = doc.add_paragraph()
-    p_exc.paragraph_format.space_before = Pt(3)
-    p_exc.paragraph_format.space_after = Pt(2)
+    p_exc.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_exc.paragraph_format.line_spacing = 1.5
+    p_exc.paragraph_format.space_before = Pt(4)
+    p_exc.paragraph_format.space_after = Pt(4)
     r_exc = p_exc.add_run("Einzige Ausnahme:")
-    set_run_font(r_exc, size_pt=9.6, bold=True, color=NAVY)
+    set_run_font(r_exc, size_pt=11.0, bold=True, color=NAVY)
     add_rich_bullet(
         doc,
         "",
