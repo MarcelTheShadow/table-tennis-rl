@@ -66,7 +66,7 @@ def main() -> None:
     ]
     subtitles = [
         "20 kHz Kontaktphysik (timestep = 0,05 ms) · 30 Hz RL-Regelung",
-        "Kalibrierter Ball-Rücksprung: 25,68 cm aus 30 cm Fallhöhe (ITTF: 24–26 cm)",
+        "Ball-Rücksprung: 25,68 cm aus 30 cm Fallhöhe (ITTF-Tisch: ~23 cm, ohne Luftwiderstand)",
     ]
 
     for ax, img, title, sub in zip(axes, [img_overview, img_close], titles, subtitles):

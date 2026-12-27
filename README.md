@@ -45,7 +45,7 @@ Pro `env.step()` (`30 Hz` Aktionsfrequenz) berechnet ein interner **PD-Regler** 
 ![MuJoCo Szenen- und Schläger-Übersicht](assets/scene_overview.png)
 
 * **Tisch & Netz:** Offizielle ITTF-Maße (`2,74 × 1,525 m` Spielfläche auf `0,76 m` Höhe, Netzhöhe `15,25 cm`).
-* **Kalibrierte Ballphysik:** Die MuJoCo-Kontaktparameter (`solref`, `solimp`, `friction`) zwischen Ball und Platte wurden so kalibriert, dass der Ball aus `30 cm` Fallhöhe auf **`25,68 cm`** zurückspringt (realistischer Rücksprung bei fehlendem Luftwiderstand).
+* **Kalibrierte Ballphysik (Annäherung an ITTF):** Die Kontaktparameter (`solref`, `solimp`, `friction`) zwischen Ball und Platte wurden auf **`25,68 cm`** Rücksprung aus `30 cm` Fallhöhe kalibriert. Das liegt etwas über dem offiziellen ITTF-Richtwert für Tischplatten (ca. `23 cm`; der angepeilte Bereich `24–26 cm` gilt eigentlich für den Balltest auf einem Stahlblock). Da MuJoCo zudem ohne Luftwiderstand simuliert, springt der Ball – besonders aus größeren Höhen – etwas elastischer zurück als in der Realität.
 * **Mehrschichtiger Schläger:** Besteht aus vier separaten Kollisionsgeometrien – Holzblatt (`6 mm`, Reibung `0.3`), beidseitigen Gummibelägen (je `2 mm`, hohe Reibung `0.9` für Spin-Übertragung) und Holzgriff (`100 mm`, eigene Kontaktklasse zur Bestrafung unsauberer Grifftreffer).
 
 ---
@@ -62,12 +62,12 @@ Die Entwicklung des Agenten erfolgte in vier aufeinander aufbauenden Experimente
 
 ### Übersicht der vier Trainingsstufen
 
-| Stufe | Algorithmus & Setup | Startpositionen | Observation | Action | Trainingsumfang | Ergebnis & Kernbeobachtung |
+| Stufe | Algorithmus & Setup | Startpositionen | Observation | Action | Trainingsumfang (Bester Checkpoint) | Ergebnis & Kernbeobachtung |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Training 1** | `PPO` (1 CPU-Kern) | Statisch | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `300k` Steps | Zuverlässiger Rückschlag aus fester Startpose (Proof of Concept) |
-| **Training 2** | `PPO` (1 CPU-Kern) | Zufällig | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `3,04M` Steps | **> 90 %** Trefferquote, aber lange Trainingsdauer & starrer Schläger folgt Ball teils übers Netz |
-| **Training 3** | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `22D` (voller Zustand inkl. Spin & Winkelgeschw.) | `13D` (Pos, Vel, Quat, Winkelgeschw.) | `480k` Steps *(abgebrochen)* | **0 %** Plattentreffer – gleichzeitiger Sprung auf 13 Aktionsdimensionen überfordert Exploration |
-| **Training 4** | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `19D` (ohne Schläger-Winkelgeschw.) | `7D` (Zielposition + Quaternion) | `1,50M` Steps | **90 %** schon bei `450k` Steps, **100 %** (`100/100` Seeds) bei `1,065M` Steps mit Ø `11,9 m/s` |
+| **Training 1** (`bc00d8f`) | `PPO` (1 CPU-Kern) | Statisch | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `300k` Steps *(best: `260k`)* | Zuverlässiger Rückschlag aus fester Startpose (Proof of Concept) |
+| **Training 2** (`ea3fb75`) | `PPO` (1 CPU-Kern) | Zufällig | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `3,04M` Steps *(best: `2,75M`)* | **> 90 %** Trefferquote, aber lange Trainingsdauer & starrer Schläger folgt Ball teils übers Netz |
+| **Training 3** (`1f96760`) | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `22D` (voller Zustand inkl. Spin & Winkelgeschw.) | `13D` (Pos, Vel, Quat, Winkelgeschw.) | `480k` Steps *(abgebrochen)* | **0 %** Plattentreffer – gleichzeitiger Sprung auf 13 Aktionsdimensionen überfordert Exploration |
+| **Training 4** (`main`) | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `19D` (ohne Schläger-Winkelgeschw.) | `7D` (Zielposition + Quaternion) | `1,50M` Steps *(best: `1,065M`)* | **90 %** schon bei `450k` Steps, **100 %** (`100/100` Seeds) bei `1,065M` Steps mit Ø `11,9 m/s` |
 
 ---
 
@@ -134,23 +134,25 @@ pip install -e .
 
 ### 2. Trainiertes Modell auswerten & ansehen (`SAC` & `PPO`)
 
-Quantitative Auswertung über `100` Episoden (der gewünschte Checkpoint kann oben in der jeweiligen Datei angepasst werden, z. B. für SAC `train_1065000_steps` oder `train_1485000_steps`; `evaluate-specific-checkpoint.py` für SAC gibt zusätzlich Griff-/Doppeltreffer, Ø Ballgeschwindigkeit und Ø Spin auf `100` festen Zufalls-Seeds aus):
+> **Wichtig zum Laden der Trainingsstufen:** Da sich Observations-, Aktions- und Reward-Räume zwischen den Stufen geändert haben, muss zum Auswerten oder Ansehen von `training-1` bis `training-3` vorher auf den zugehörigen Git-Commit gewechselt werden (`git checkout bc00d8f` für Training 1, `ea3fb75` für Training 2, `1f96760` für Training 3; Training 4 läuft direkt auf dem aktuellen Stand `main`). Für das Rendering muss im betreffenden Skript zusätzlich eventuell der Checkpoint-Pfad angepasst werden. Außerdem ist **nicht immer der letzte Checkpoint der beste**: Die besten Modelle sind `train_260000_steps` für Training 1, `train_2750000_steps` für Training 2 und `train_1065000_steps` für Training 4.
+
+Quantitative Auswertung über `100` Episoden (der gewünschte Checkpoint-Pfad kann oben in der jeweiligen Datei angepasst werden; `evaluate-specific-checkpoint.py` für SAC gibt zusätzlich Griff-/Doppeltreffer, Ø Ballgeschwindigkeit und Ø Spin auf `100` festen Zufalls-Seeds aus):
 
 ```bash
-# SAC (training-4, aktuelles Environment)
+# SAC (training-4 auf main, bester Checkpoint: train_1065000_steps)
 python3 src/agents/sac/evaluate-specific-checkpoint.py
 
-# PPO (training-2, erfordert den älteren Stand aus Commit ea3fb75)
+# PPO (training-2 auf Commit ea3fb75, bester Checkpoint: train_2750000_steps)
 python3 src/agents/ppo/evaluate-specific-checkpoint.py
 ```
 
 Interaktive 3D-Echtzeitansicht im MuJoCo-Viewer (`render_mode="human"`):
 
 ```bash
-# SAC (training-4, aktuelles Environment)
+# SAC (training-4 auf main, bester Checkpoint: train_1065000_steps)
 python3 src/agents/sac/render-specific-checkpoint.py
 
-# PPO (training-2, erfordert den älteren Stand aus Commit ea3fb75)
+# PPO (training-2 auf Commit ea3fb75, bester Checkpoint: train_2750000_steps)
 python3 src/agents/ppo/render-specific-checkpoint.py
 ```
 
@@ -187,9 +189,12 @@ python3 asset-scripts/render_scene_overview.py    # Zweigeteilte MuJoCo-Szenen- 
 
 <br>
 
-> Die aktuelle Konfiguration von `TableTennisEnv` (`19D`-Observation, `7D`-Action) entspricht **Training 4**; zusätzlich sind in `src/table_tennis_rl/envs/table_tennis.py` die maximal möglichen Observations- und Aktionsräume (`22D` / `13D` aus Training 3) als Kommentare dokumentiert. Zum Laden älterer Checkpoints aus früheren Trainingsstufen kann direkt auf die entsprechenden Stände in der Git-Historie gewechselt werden (`bc00d8f` für Training 1, `ea3fb75` für Training 2, `1f96760` für Training 3).
+> Die aktuelle Konfiguration von `TableTennisEnv` (`19D`-Observation, `7D`-Action) entspricht **Training 4** (`main`, bester Checkpoint: `train_1065000_steps`); zusätzlich sind in `src/table_tennis_rl/envs/table_tennis.py` die maximal möglichen Observations- und Aktionsräume (`22D` / `13D` aus Training 3) als Kommentare dokumentiert. Zum Ausführen älterer Checkpoints muss auf den jeweiligen Git-Stand gewechselt werden: `bc00d8f` für Training 1 (bester Checkpoint: `train_260000_steps`), `ea3fb75` für Training 2 (bester Checkpoint: `train_2750000_steps`) und `1f96760` für Training 3 (abgebrochen).
 
 ## Verwendung von KI als Hilfsmittel
-Innerhalb des Projektes wurde Künstliche Intelligenz an geeigneten Stellen genutzt: Zur Ideenfindung, Analyse, Konzeption, Problemdiagnose und zur Dokumentation wurden Large Language Model-Chatfenster (unter anderem Googles Gemini, OpenAIs ChatGPT, Anthropics Claude) und agentische Arbeitsmittel (unter anderem Github Copilot und Googles Antigravity) genutzt. Im Umgang mit diesen Werkzeugen wurde auf die unkritische Übernahme von Code und Dokumentation verzichtet. Wenn Ergebnisse von diesen Werkzeugen genutzt wurden, mussten diese vollständig nachvollzogen werden. Einzige Ausnahme: 
-- Bei der Konfiguration der Rotations-Physik und dem PD-Regler wurde der Code ausführlich Zeile für Zeile dokumentiert und bestmöglich nachvollzogen, ein genaues Verständnis von Quaternionen und der Konfiguration von Regler-Systemen zur genauen kritischen Einordnung fehlt aber und hätte den Projektrahmen stark überstiegen.
+
+Im Rahmen dieses Projekts wurde Künstliche Intelligenz an geeigneten Stellen als Hilfsmittel eingesetzt. Zur Ideenfindung, Analyse, Konzeption, Problemdiagnose sowie zur Erstellung der Dokumentation kamen Large-Language-Model-Chatfenster (unter anderem Google Gemini, OpenAI ChatGPT und Anthropic Claude) sowie agentische Entwicklungswerkzeuge (unter anderem GitHub Copilot und Google Antigravity) zum Einsatz. Auf eine unkritische Übernahme von generiertem Code oder Dokumentationstexten wurde dabei konsequent verzichtet: Alle übernommenen Ergebnisse wurden zuvor vollständig nachvollzogen.
+
+**Einzige Ausnahme:**
+- Bei der Konfiguration der Rotationsphysik und des PD-Reglers wurde der entsprechende Code zwar ausführlich Zeile für Zeile dokumentiert und bestmöglich nachvollzogen; ein vertieftes fachliches Verständnis von Quaternionen sowie der Auslegung von Reglersystemen für eine abschließende kritische Einordnung fehlt jedoch und hätte den Rahmen dieses Projekts deutlich überschritten.
 
