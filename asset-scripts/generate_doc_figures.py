@@ -79,7 +79,7 @@ def generate_architecture_diagram(out_path: str) -> None:
     ax.text(
         10.875,
         4.01,
-        "Gemeinsame Datei: src/table_tennis_rl/envs/mujoco_simulation.py",
+        "Gemeinsame Datei: mujoco_simulation.py",
         ha="center",
         va="center",
         fontsize=8.6,

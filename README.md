@@ -45,7 +45,7 @@ Pro `env.step()` (`30 Hz` Aktionsfrequenz) berechnet ein interner **PD-Regler** 
 ![MuJoCo Szenen- und Schläger-Übersicht](assets/scene_overview.png)
 
 * **Tisch & Netz:** Offizielle ITTF-Maße (`2,74 × 1,525 m` Spielfläche auf `0,76 m` Höhe, Netzhöhe `15,25 cm`).
-* **Kalibrierte Ballphysik (Annäherung an ITTF):** Die Kontaktparameter (`solref`, `solimp`, `friction`) zwischen Ball und Platte wurden auf **`25,68 cm`** Rücksprung aus `30 cm` Fallhöhe kalibriert. Das liegt etwas über dem offiziellen ITTF-Richtwert für Tischplatten (ca. `23 cm`; der angepeilte Bereich `24–26 cm` gilt eigentlich für den Balltest auf einem Stahlblock). Da MuJoCo zudem ohne Luftwiderstand simuliert, springt der Ball – besonders aus größeren Höhen – etwas elastischer zurück als in der Realität.
+* **Kalibrierte Ballphysik:** Die Kontaktparameter (`solref`, `solimp`, `friction`) zwischen Ball und Platte ergeben im MuJoCo-Vakuum **`25,68 cm`** Rücksprung aus `30 cm` Fallhöhe. Mit zugeschaltetem Luftwiderstand ([asset-scripts/measure_ball_bounce.py](asset-scripts/measure_ball_bounce.py)) sinkt der Wert um rund `1,9 cm` auf **`23,8 cm`** – nah am offiziellen ITTF-Richtwert für Tischplatten (ca. `23 cm`, Toleranz `23–26 cm`). Luftwiderstand wurde im Training bewusst nicht isoliert ergänzt, da er ohne den gekoppelten Magnus-Effekt ein unvollständiges Flugverhalten erzeugen würde.
 * **Mehrschichtiger Schläger:** Besteht aus vier separaten Kollisionsgeometrien – Holzblatt (`6 mm`, Reibung `0.3`), beidseitigen Gummibelägen (je `2 mm`, hohe Reibung `0.9` für Spin-Übertragung) und Holzgriff (`100 mm`, eigene Kontaktklasse zur Bestrafung unsauberer Grifftreffer).
 
 ---
@@ -185,6 +185,7 @@ python3 asset-scripts/plot_learning_curves.py     # Live-Evaluation & Lernkurven
 python3 asset-scripts/render_scene_overview.py    # Zweigeteilte MuJoCo-Szenen- und Schläger-Übersicht
 python3 asset-scripts/generate_doc_figures.py     # Architektur-Diagramm & 4-Frame-Sequenz (docs/figures/)
 python3 asset-scripts/build_documentation.py      # Word-Projektdokumentation (docs/Projektdokumentation_Table_Tennis_RL.docx)
+python3 asset-scripts/measure_ball_bounce.py      # Vergleich Ball-Rücksprung in MuJoCo: Vakuum vs. Luftwiderstand (30/50/100 cm)
 ```
 
 **Anmerkung**: Die in `asset-scripts/` hinterlegten Skripte zur Generierung der Bild- und Video-Dateien in `assets/` und `docs/figures/` wurden vollständig mit KI erzeugt und hinsichtlich korrekter Verwendung der Tischtennis-Umgebung und der Agenten sowie der Richtigkeit angegebener Fakten validiert. 
