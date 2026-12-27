@@ -76,27 +76,27 @@ def run_stage_episode(
 def main() -> None:
     stages = [
         (
-            "Training 1 · PPO (250k, Commit bc00d8f)",
+            "Training 1 · PPO (250k, Commit 2d28400)",
             "Statischer Start · 3D-Position",
-            "bc00d8f",
+            "2d28400",
             PPO,
             "checkpoints/training-1/train_250000_steps.zip",
             100.0,
             (56, 189, 248),
         ),
         (
-            "Training 2 · PPO (3,04M, Commit ea3fb75)",
+            "Training 2 · PPO (3,04M, Commit 511f862)",
             "Zufallsstart · 3D-Position (>90 %)",
-            "ea3fb75",
+            "511f862",
             PPO,
             "checkpoints/training-2/train_3040000_steps.zip",
             100.0,
             (250, 204, 21),
         ),
         (
-            "Training 3 · SAC (480k, Commit 1f96760)",
+            "Training 3 · SAC (480k, Commit 8f5c7a9)",
             "13D-Action überfordert Exploration",
-            "1f96760",
+            "8f5c7a9",
             SAC,
             "checkpoints/training-3/train_480000_steps.zip",
             10.0,

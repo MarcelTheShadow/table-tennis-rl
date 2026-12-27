@@ -443,7 +443,7 @@ def add_toc_page(doc: Document) -> None:
     add_callout(
         doc,
         "Hinweis zum Dokument:",
-        "Sämtliche technischen Daten, Messwerte und Abbildungen basieren unmittelbar auf dem aktuellen Stand des Projekt-Repositories table-tennis-rl (Stand: Commit 904528b).",
+        "Sämtliche technischen Daten, Messwerte und Abbildungen basieren unmittelbar auf dem aktuellen Stand des Projekt-Repositories table-tennis-rl.",
     )
 
     doc.add_page_break()
@@ -832,7 +832,7 @@ def build_document() -> None:
         ],
         [
             [
-                "Training 1\n(bc00d8f)",
+                "Training 1\n(2d28400)",
                 "PPO\n(1 CPU-Kern)",
                 "Statisch\n(fixe Startpose)",
                 "12D / 3D\n(Pos, fixe Rot.)",
@@ -840,7 +840,7 @@ def build_document() -> None:
                 "Proof of Concept: Zuverlässiger Rückschlag aus fester Pose.",
             ],
             [
-                "Training 2\n(ea3fb75)",
+                "Training 2\n(511f862)",
                 "PPO\n(1 CPU-Kern)",
                 "Zufällig\n(variabler Bereich)",
                 "12D / 3D\n(Pos, fixe Rot.)",
@@ -848,7 +848,7 @@ def build_document() -> None:
                 "> 90 % Trefferquote, aber lange Trainingsdauer & Nachfolgen übers Netz.",
             ],
             [
-                "Training 3\n(1f96760)",
+                "Training 3\n(8f5c7a9)",
                 "SAC (6 Kerne,\nSubprocVecEnv)",
                 "Zufällig\n(wie Training 2)",
                 "22D / 13D\n(alle DoF aktiv)",
@@ -872,7 +872,7 @@ def build_document() -> None:
     add_callout(
         doc,
         "Hinweis zur Reproduktion älterer Trainingsstufen:",
-        "Da sich Observations-, Aktions- und Reward-Definitionen zwischen den Stufen geändert haben, muss zum Ansehen oder Auswerten der Checkpoints von training-1 bis training-3 auf den jeweils zugehörigen Git-Commit gewechselt werden (bc00d8f für Training 1, ea3fb75 für Training 2, 1f96760 für Training 3; Training 4 läuft direkt auf dem aktuellen Stand main). Zudem ist nicht immer der letzte gespeicherte Checkpoint der beste, sondern train_260000_steps (Training 1), train_2750000_steps (Training 2) und train_1065000_steps (Training 4).",
+        "Da sich Observations-, Aktions- und Reward-Definitionen zwischen den Stufen geändert haben, muss zum Ansehen oder Auswerten der Checkpoints von training-1 bis training-3 auf den jeweils zugehörigen Git-Commit gewechselt werden (2d28400 für Training 1, 511f862 für Training 2, 8f5c7a9 für Training 3; Training 4 läuft direkt auf dem aktuellen Stand main). Zudem ist nicht immer der letzte gespeicherte Checkpoint der beste, sondern train_260000_steps (Training 1), train_2750000_steps (Training 2) und train_1065000_steps (Training 4).",
     )
 
     add_h2(doc, "3.3 Detailanalyse: Training 1 bis Training 4")

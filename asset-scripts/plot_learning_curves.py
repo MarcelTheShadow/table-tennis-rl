@@ -1,7 +1,7 @@
 """Misst die Lernkurven von Training 2, 3 und 4 live aus den Checkpoints und plottet sie.
 Als Teil der Dokumentation vollständig mit KI generiert und hinsichtlich der Simulation und Ergebnisse auf Korrektheit validiert.
 
-Lädt für Training 2 (`ea3fb75`) und Training 3 (`1f96760`) die exakte historische
+Lädt für Training 2 (`511f862`) und Training 3 (`8f5c7a9`) die exakte historische
 `TableTennisEnv`-Klasse aus Git und für Training 4 die aktuelle `TableTennisEnv`-Klasse.
 Alle Werte werden deterministisch auf denselben 30 festen Zufalls-Seeds (`env.reset(seed=...)`)
 gemessen – es werden keine hartcodierten Zahlen geplottet.
@@ -112,8 +112,8 @@ def main() -> None:
     ]
 
     jobs = (
-        [("t2", "ea3fb75", "PPO", "training-2", s, 90.0) for s in t2_steps]
-        + [("t3", "1f96760", "SAC", "training-3", s, 10.0) for s in t3_steps]
+        [("t2", "511f862", "PPO", "training-2", s, 90.0) for s in t2_steps]
+        + [("t3", "8f5c7a9", "SAC", "training-3", s, 10.0) for s in t3_steps]
         + [("t4", None, "SAC", "training-4", s, 10.0) for s in t4_steps]
     )
 

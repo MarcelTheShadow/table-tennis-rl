@@ -64,9 +64,9 @@ Die Entwicklung des Agenten erfolgte in vier aufeinander aufbauenden Experimente
 
 | Stufe | Algorithmus & Setup | Startpositionen | Observation | Action | Trainingsumfang (Bester Checkpoint) | Ergebnis & Kernbeobachtung |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Training 1** (`bc00d8f`) | `PPO` (1 CPU-Kern) | Statisch | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `300k` Steps *(best: `260k`)* | Zuverlässiger Rückschlag aus fester Startpose (Proof of Concept) |
-| **Training 2** (`ea3fb75`) | `PPO` (1 CPU-Kern) | Zufällig | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `3,04M` Steps *(best: `2,75M`)* | **> 90 %** Trefferquote, aber lange Trainingsdauer & starrer Schläger folgt Ball teils übers Netz |
-| **Training 3** (`1f96760`) | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `22D` (voller Zustand inkl. Spin & Winkelgeschw.) | `13D` (Pos, Vel, Quat, Winkelgeschw.) | `480k` Steps *(abgebrochen)* | **0 %** Plattentreffer – gleichzeitiger Sprung auf 13 Aktionsdimensionen überfordert Exploration |
+| **Training 1** (`2d28400`) | `PPO` (1 CPU-Kern) | Statisch | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `300k` Steps *(best: `260k`)* | Zuverlässiger Rückschlag aus fester Startpose (Proof of Concept) |
+| **Training 2** (`511f862`) | `PPO` (1 CPU-Kern) | Zufällig | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `3,04M` Steps *(best: `2,75M`)* | **> 90 %** Trefferquote, aber lange Trainingsdauer & starrer Schläger folgt Ball teils übers Netz |
+| **Training 3** (`8f5c7a9`) | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `22D` (voller Zustand inkl. Spin & Winkelgeschw.) | `13D` (Pos, Vel, Quat, Winkelgeschw.) | `480k` Steps *(abgebrochen)* | **0 %** Plattentreffer – gleichzeitiger Sprung auf 13 Aktionsdimensionen überfordert Exploration |
 | **Training 4** (`main`) | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `19D` (ohne Schläger-Winkelgeschw.) | `7D` (Zielposition + Quaternion) | `1,50M` Steps *(best: `1,065M`)* | **90 %** schon bei `450k` Steps, **100 %** (`100/100` Seeds) bei `1,065M` Steps mit Ø `11,9 m/s` |
 
 ---
@@ -134,7 +134,7 @@ pip install -e .
 
 ### 2. Trainiertes Modell auswerten & ansehen (`SAC` & `PPO`)
 
-> **Wichtig zum Laden der Trainingsstufen:** Da sich Observations-, Aktions- und Reward-Räume zwischen den Stufen geändert haben, muss zum Auswerten oder Ansehen von `training-1` bis `training-3` vorher auf den zugehörigen Git-Commit gewechselt werden (`git checkout bc00d8f` für Training 1, `ea3fb75` für Training 2, `1f96760` für Training 3; Training 4 läuft direkt auf dem aktuellen Stand `main`). Für das Rendering muss im betreffenden Skript zusätzlich eventuell der Checkpoint-Pfad angepasst werden. Außerdem ist **nicht immer der letzte Checkpoint der beste**: Die besten Modelle sind `train_260000_steps` für Training 1, `train_2750000_steps` für Training 2 und `train_1065000_steps` für Training 4.
+> **Wichtig zum Laden der Trainingsstufen:** Da sich Observations-, Aktions- und Reward-Räume zwischen den Stufen geändert haben, muss zum Auswerten oder Ansehen von `training-1` bis `training-3` vorher auf den zugehörigen Git-Commit gewechselt werden (`git checkout 2d28400` für Training 1, `511f862` für Training 2, `8f5c7a9` für Training 3; Training 4 läuft direkt auf dem aktuellen Stand `main`). Für das Rendering muss im betreffenden Skript zusätzlich eventuell der Checkpoint-Pfad angepasst werden. Außerdem ist **nicht immer der letzte Checkpoint der beste**: Die besten Modelle sind `train_260000_steps` für Training 1, `train_2750000_steps` für Training 2 und `train_1065000_steps` für Training 4.
 
 Quantitative Auswertung über `100` Episoden (der gewünschte Checkpoint-Pfad kann oben in der jeweiligen Datei angepasst werden; `evaluate-specific-checkpoint.py` für SAC gibt zusätzlich Griff-/Doppeltreffer, Ø Ballgeschwindigkeit und Ø Spin auf `100` festen Zufalls-Seeds aus):
 
@@ -142,7 +142,7 @@ Quantitative Auswertung über `100` Episoden (der gewünschte Checkpoint-Pfad ka
 # SAC (training-4 auf main, bester Checkpoint: train_1065000_steps)
 python3 src/agents/sac/evaluate-specific-checkpoint.py
 
-# PPO (training-2 auf Commit ea3fb75, bester Checkpoint: train_2750000_steps)
+# PPO (training-2 auf Commit 511f862, bester Checkpoint: train_2750000_steps)
 python3 src/agents/ppo/evaluate-specific-checkpoint.py
 ```
 
@@ -152,7 +152,7 @@ Interaktive 3D-Echtzeitansicht im MuJoCo-Viewer (`render_mode="human"`):
 # SAC (training-4 auf main, bester Checkpoint: train_1065000_steps)
 python3 src/agents/sac/render-specific-checkpoint.py
 
-# PPO (training-2 auf Commit ea3fb75, bester Checkpoint: train_2750000_steps)
+# PPO (training-2 auf Commit 511f862, bester Checkpoint: train_2750000_steps)
 python3 src/agents/ppo/render-specific-checkpoint.py
 ```
 
@@ -189,7 +189,7 @@ python3 asset-scripts/render_scene_overview.py    # Zweigeteilte MuJoCo-Szenen- 
 
 <br>
 
-> Die aktuelle Konfiguration von `TableTennisEnv` (`19D`-Observation, `7D`-Action) entspricht **Training 4** (`main`, bester Checkpoint: `train_1065000_steps`); zusätzlich sind in `src/table_tennis_rl/envs/table_tennis.py` die maximal möglichen Observations- und Aktionsräume (`22D` / `13D` aus Training 3) als Kommentare dokumentiert. Zum Ausführen älterer Checkpoints muss auf den jeweiligen Git-Stand gewechselt werden: `bc00d8f` für Training 1 (bester Checkpoint: `train_260000_steps`), `ea3fb75` für Training 2 (bester Checkpoint: `train_2750000_steps`) und `1f96760` für Training 3 (abgebrochen).
+> Die aktuelle Konfiguration von `TableTennisEnv` (`19D`-Observation, `7D`-Action) entspricht **Training 4** (`main`, bester Checkpoint: `train_1065000_steps`); zusätzlich sind in `src/table_tennis_rl/envs/table_tennis.py` die maximal möglichen Observations- und Aktionsräume (`22D` / `13D` aus Training 3) als Kommentare dokumentiert. Zum Ausführen älterer Checkpoints muss auf den jeweiligen Git-Stand gewechselt werden: `2d28400` für Training 1 (bester Checkpoint: `train_260000_steps`), `511f862` für Training 2 (bester Checkpoint: `train_2750000_steps`) und `8f5c7a9` für Training 3 (abgebrochen).
 
 ## Verwendung von KI als Hilfsmittel
 
