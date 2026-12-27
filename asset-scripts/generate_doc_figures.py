@@ -1,4 +1,5 @@
 """Erzeugt die zwei ergänzenden Grafiken für die Word-Projektdokumentation (docs/figures/).
+Als Teil der Dokumentation vollständig mit KI generiert und hinsichtlich der Simulation und Ergebnisse auf Korrektheit validiert.
 
 1. docs/figures/architecture_diagram.png
    Blockschaltbild des Regelkreises (RL-Agent <-> TableTennisEnv <-> PD-Regler <-> MuJoCo-Physik)
@@ -24,7 +25,6 @@ from gymnasium.wrappers import FlattenObservation
 from stable_baselines3 import SAC
 from table_tennis_rl.envs.table_tennis import TableTennisEnv
 
-
 BG_COLOR = "#0f172a"
 PANEL_COLOR = "#1e293b"
 BORDER_COLOR = "#334155"
@@ -37,38 +37,97 @@ ACCENT_INDIGO = "#818cf8"
 
 
 def generate_architecture_diagram(out_path: str) -> None:
-    fig, ax = plt.subplots(figsize=(13.0, 5.2), dpi=200)
+    fig, ax = plt.subplots(figsize=(14.4, 5.8), dpi=200)
     fig.patch.set_facecolor(BG_COLOR)
     ax.set_facecolor(BG_COLOR)
-    ax.set_xlim(0, 13)
-    ax.set_ylim(0, 5.2)
+    ax.set_xlim(0, 14.4)
+    ax.set_ylim(0, 5.8)
     ax.axis("off")
 
     ax.text(
-        6.5,
-        4.68,
+        7.2,
+        5.26,
         "Systemarchitektur & Regelkreis: Table Tennis RL",
         ha="center",
         va="center",
-        fontsize=15.5,
+        fontsize=16.0,
         fontweight="bold",
         color=TEXT_COLOR,
     )
     ax.text(
-        6.5,
-        4.28,
+        7.2,
+        4.84,
         "Entkopplung von RL-Entscheidungsfrequenz (30 Hz), hochfrequenter Physiksimulation (20 kHz) und Offscreen-/Live-Rendering (60 FPS)",
         ha="center",
         va="center",
-        fontsize=9.5,
-        color=MUTED_COLOR,
+        fontsize=9.8,
+        color=TEXT_COLOR,
+    )
+
+    # Gemeinsamer Container für PD-Regler & MuJoCo-Physik (eine gemeinsame Datei: mujoco_simulation.py)
+    sim_group = FancyBboxPatch(
+        (7.70, 1.56),
+        6.35,
+        2.68,
+        boxstyle="round,pad=0.06,rounding_size=0.18",
+        linewidth=1.6,
+        edgecolor="#64748b",
+        facecolor="#131c2e",
+        linestyle="--",
+    )
+    ax.add_patch(sim_group)
+    ax.text(
+        10.875,
+        4.01,
+        "Gemeinsame Datei: src/table_tennis_rl/envs/mujoco_simulation.py",
+        ha="center",
+        va="center",
+        fontsize=8.6,
+        fontweight="bold",
+        color=TEXT_COLOR,
     )
 
     boxes = [
-        (0.45, 1.85, 2.55, 1.55, ACCENT_GREEN, "RL-Agent", "PPO / SAC\n(Stable-Baselines3)\nMlpPolicy", "30 Hz Takt"),
-        (3.65, 1.85, 2.65, 1.55, ACCENT_BLUE, "Gymnasium Env", "TableTennisEnv\nFlattenObservation\n19D Obs · 7D Action", "Normiert in [-1, 1]"),
-        (6.95, 1.85, 2.55, 1.55, ACCENT_INDIGO, "PD-Regler", "mujocoSimulation\nKraft ≤ 20 N\nMoment ≤ 0,5 Nm", "Quaternion-Fehler"),
-        (10.15, 1.85, 2.40, 1.55, ACCENT_AMBER, "MuJoCo-Physik", "20 kHz Substeps\nΔt = 0,05 ms\nNewton-Solver", "~667 Substeps/Step"),
+        (
+            0.35,
+            1.98,
+            2.55,
+            1.60,
+            ACCENT_GREEN,
+            "RL-Agent",
+            "PPO / SAC\n(Stable-Baselines3)\nMlpPolicy",
+            "30 Hz Takt",
+        ),
+        (
+            3.60,
+            1.98,
+            2.70,
+            1.60,
+            ACCENT_BLUE,
+            "Gymnasium Env",
+            "TableTennisEnv\nFlattenObservation\n19D Obs · 7D Action",
+            "Normiert in [-1, 1]",
+        ),
+        (
+            7.92,
+            1.98,
+            2.65,
+            1.60,
+            ACCENT_INDIGO,
+            "PD-Regler",
+            "mujocoSimulation\nKraft ≤ 20 N\nMoment ≤ 0,5 Nm",
+            "Quaternion-Fehler",
+        ),
+        (
+            11.35,
+            1.98,
+            2.48,
+            1.60,
+            ACCENT_AMBER,
+            "MuJoCo-Physik",
+            "20 kHz Substeps\nΔt = 0,05 ms\nNewton-Solver",
+            "~667 Substeps/Step",
+        ),
     ]
 
     for x, y, w, h, accent, title, body, badge in boxes:
@@ -82,12 +141,35 @@ def generate_architecture_diagram(out_path: str) -> None:
             facecolor=PANEL_COLOR,
         )
         ax.add_patch(card)
-        ax.text(x + w / 2, y + h - 0.30, title, ha="center", va="center", fontsize=11.5, fontweight="bold", color=TEXT_COLOR)
-        ax.plot([x + 0.2, x + w - 0.2], [y + h - 0.50, y + h - 0.50], color=BORDER_COLOR, linewidth=1.0)
-        ax.text(x + w / 2, y + 0.58, body, ha="center", va="center", fontsize=8.8, color="#e2e8f0", linespacing=1.4)
+        ax.text(
+            x + w / 2,
+            y + h - 0.30,
+            title,
+            ha="center",
+            va="center",
+            fontsize=11.5,
+            fontweight="bold",
+            color=TEXT_COLOR,
+        )
+        ax.plot(
+            [x + 0.2, x + w - 0.2],
+            [y + h - 0.50, y + h - 0.50],
+            color=BORDER_COLOR,
+            linewidth=1.0,
+        )
+        ax.text(
+            x + w / 2,
+            y + 0.58,
+            body,
+            ha="center",
+            va="center",
+            fontsize=8.8,
+            color="#e2e8f0",
+            linespacing=1.42,
+        )
         pill = FancyBboxPatch(
-            (x + 0.32, y - 0.22),
-            w - 0.64,
+            (x + 0.28, y - 0.22),
+            w - 0.56,
             0.30,
             boxstyle="round,pad=0.02,rounding_size=0.10",
             linewidth=1.0,
@@ -95,15 +177,24 @@ def generate_architecture_diagram(out_path: str) -> None:
             facecolor=BG_COLOR,
         )
         ax.add_patch(pill)
-        ax.text(x + w / 2, y - 0.07, badge, ha="center", va="center", fontsize=7.6, color=accent, fontweight="bold")
+        ax.text(
+            x + w / 2,
+            y - 0.07,
+            badge,
+            ha="center",
+            va="center",
+            fontsize=7.6,
+            color=accent,
+            fontweight="bold",
+        )
 
-    # Vorwärtspfeile
+    # Vorwärtspfeile (Label zwischen Gymnasium Env und Container sauber zentriert)
     fwd_arrows = [
-        (3.06, 2.62, 3.59, 2.62, "Action\n(7D)"),
-        (6.36, 2.62, 6.89, 2.62, "Ziel-Pose\n(Pos, Quat)"),
-        (9.56, 2.62, 10.09, 2.62, "F & τ\n(xfrc)"),
+        (2.96, 2.78, 3.54, 2.78, 3.25, "Action\n(7D)"),
+        (6.36, 2.78, 7.86, 2.78, 7.00, "Ziel-Position &\nZiel-Quaternion"),
+        (10.63, 2.78, 11.29, 2.78, 10.96, "Kraft &\nMoment"),
     ]
-    for x1, y1, x2, y2, label in fwd_arrows:
+    for x1, y1, x2, y2, tx, label in fwd_arrows:
         arr = FancyArrowPatch(
             (x1, y1),
             (x2, y2),
@@ -112,71 +203,92 @@ def generate_architecture_diagram(out_path: str) -> None:
             color="#e2e8f0",
         )
         ax.add_patch(arr)
-        ax.text((x1 + x2) / 2, y1 + 0.42, label, ha="center", va="center", fontsize=7.6, color=TEXT_COLOR, fontweight="bold")
+        ax.text(
+            tx,
+            y1 + 0.42,
+            label,
+            ha="center",
+            va="center",
+            fontsize=7.6,
+            color=TEXT_COLOR,
+            fontweight="bold",
+            linespacing=1.25,
+        )
 
     # Rückführung unten: MuJoCo -> Gymnasium Env -> RL-Agent
-    ax.plot([11.35, 11.35, 4.97, 4.97], [1.62, 0.90, 0.90, 1.62], color=ACCENT_AMBER, linewidth=1.8, linestyle="--")
+    ax.plot(
+        [12.59, 12.59, 4.95, 4.95],
+        [1.75, 0.96, 0.96, 1.75],
+        color=ACCENT_AMBER,
+        linewidth=1.8,
+        linestyle="--",
+    )
     arr_back_env = FancyArrowPatch(
-        (4.97, 1.00),
-        (4.97, 1.63),
+        (4.95, 1.06),
+        (4.95, 1.76),
         arrowstyle="-|>,head_length=6,head_width=4",
         linewidth=1.8,
         color=ACCENT_AMBER,
     )
     ax.add_patch(arr_back_env)
     ax.text(
-        7.55,
-        0.58,
-        "Ball- & Schläger-Zustände (Pos, Vel, Quat, Spin)\n& Kontakt-Flags (Platte, Netz, Griff, Boden)",
+        7.85,
+        0.55,
+        "Ball- & Schläger-Zustände (Position, Geschwindigkeit, Rotation [Quaternion], Spin [Winkelgeschw.])\nKontakt-Flags (eigene Tischhälfte, gegnerische Tischhälfte, Netz, Griff, Boden)",
         ha="center",
         va="center",
-        fontsize=8.0,
+        fontsize=8.1,
         color=ACCENT_AMBER,
-        linespacing=1.35,
+        linespacing=1.40,
     )
 
-    ax.plot([4.35, 4.35, 1.72, 1.72], [1.62, 1.18, 1.18, 1.62], color=ACCENT_GREEN, linewidth=1.8)
+    ax.plot(
+        [4.30, 4.30, 1.62, 1.62],
+        [1.75, 1.24, 1.24, 1.75],
+        color=ACCENT_GREEN,
+        linewidth=1.8,
+    )
     arr_back_agent = FancyArrowPatch(
-        (1.72, 1.28),
-        (1.72, 1.63),
+        (1.62, 1.34),
+        (1.62, 1.76),
         arrowstyle="-|>,head_length=6,head_width=4",
         linewidth=1.8,
         color=ACCENT_GREEN,
     )
     ax.add_patch(arr_back_agent)
     ax.text(
-        3.03,
-        0.95,
+        2.96,
+        1.03,
         "Observation (19D) & Reward",
         ha="center",
         va="center",
-        fontsize=8.0,
+        fontsize=8.1,
         color=ACCENT_GREEN,
         fontweight="bold",
     )
 
-    # Rendering-Box rechts unten (optional / entkoppelt)
+    # Rendering-Box rechts unten (optional / entkoppelt, gut lesbar weiß)
     render_box = FancyBboxPatch(
-        (10.05, 0.28),
-        2.55,
-        0.56,
+        (11.30, 0.25),
+        2.75,
+        0.58,
         boxstyle="round,pad=0.04,rounding_size=0.10",
-        linewidth=1.2,
-        edgecolor=BORDER_COLOR,
-        facecolor="#162032",
+        linewidth=1.4,
+        edgecolor="#94a3b8",
+        facecolor="#1e293b",
     )
     ax.add_patch(render_box)
     ax.text(
-        11.32,
-        0.56,
+        12.675,
+        0.54,
         "Rendering (optional, 60 FPS)\nrender_mode = None | video | human",
         ha="center",
         va="center",
-        fontsize=7.2,
-        color=MUTED_COLOR,
-        linespacing=1.3,
+        fontsize=7.6,
+        color=TEXT_COLOR,
+        linespacing=1.32,
     )
-    ax.plot([12.15, 12.15], [1.62, 0.88], color=BORDER_COLOR, linewidth=1.2, linestyle=":")
+    ax.plot([13.25, 13.25], [1.75, 0.87], color="#94a3b8", linewidth=1.3, linestyle=":")
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     plt.tight_layout(pad=0.3)
@@ -212,7 +324,7 @@ def generate_training4_sequence(out_path: str) -> None:
 
     try:
         model = SAC.load(checkpoint_path)
-        obs, _ = env.reset(seed=0)
+        obs, _ = env.reset(seed=12)
         prev_paddle_hits = 0
         prev_own_hits = 0
 
@@ -278,11 +390,15 @@ def generate_training4_sequence(out_path: str) -> None:
             spine.set_linewidth(1.5)
         ax.set_title(label, color=TEXT_COLOR, fontsize=9.8, fontweight="bold", pad=8)
 
-    plt.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.03, wspace=0.05, hspace=0.19)
+    plt.subplots_adjust(
+        left=0.02, right=0.98, top=0.88, bottom=0.03, wspace=0.05, hspace=0.19
+    )
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, facecolor=fig.get_facecolor())
     plt.close(fig)
-    print(f"Gespeichert: {out_path} (n={n}, chosen={chosen}, speed={hit_speed:.2f} m/s, spin={hit_spin:.1f} rad/s)")
+    print(
+        f"Gespeichert: {out_path} (n={n}, chosen={chosen}, speed={hit_speed:.2f} m/s, spin={hit_spin:.1f} rad/s)"
+    )
 
 
 if __name__ == "__main__":

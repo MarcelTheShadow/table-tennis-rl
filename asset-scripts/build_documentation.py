@@ -1,4 +1,5 @@
 """Erzeugt die Word-Projektdokumentation docs/Projektdokumentation_Table_Tennis_RL.docx.
+Als Teil der Dokumentation vollständig mit KI generiert und hinsichtlich Inhalt, Fakten und Formatierung auf Korrektheit validiert.
 
 Entspricht den formalen Vorgaben:
 - Schriftart: Arial 11 pt (serifenlos), Fließtext 1,5-facher Zeilenabstand, Blocksatz
@@ -810,7 +811,7 @@ def build_document() -> None:
     add_h2(doc, "2.2 Zusammenspiel von Agent, Gymnasium und MuJoCo")
     add_body(
         doc,
-        "Kern der Architektur ist die klare Trennung zwischen der RL-Steuerungslogik (src/table_tennis_rl/envs/table_tennis.py) und der physikalischen Simulation (src/table_tennis_rl/envs/mujoco_simulation.py). Das Projekt ist über pyproject.toml als installierbares Python-Paket (src/table_tennis_rl/, Installation per pip install -e .) strukturiert und registriert die Umgebung unter der Kennung table_tennis_rl/TableTennis-v0. Pro env.step() – ausgeführt mit einer Aktionsfrequenz von 30 Hz – sendet der Agent eine normierte Aktion an die Umgebung. Diese skaliert die Werte in physikalische Zielgrößen (Zielposition und Ziel-Quaternion) und übergibt sie an einen internen Proportional-Differential-Regler (PD-Regler) in mujocoSimulation.",
+        "Kern der Architektur ist die klare Trennung zwischen der RL-Steuerungslogik (src/table_tennis_rl/envs/table_tennis.py) und der physikalischen Simulation (src/table_tennis_rl/envs/mujoco_simulation.py). Das Projekt ist über pyproject.toml als installierbares Python-Paket (src/table_tennis_rl/, Installation per pip install -e .) strukturiert und registriert die Umgebung unter der Kennung table_tennis_rl/TableTennis-v0. Pro env.step() – ausgeführt mit einer Aktionsfrequenz von 30 Hz – sendet der Agent eine normierte Aktion an die Umgebung. Diese skaliert die Werte in physikalische Zielgrößen (Zielposition und Ziel-Quaternion) und übergibt sie an einen internen Proportional-Differential-Regler (PD-Regler) in derselben Datei mujoco_simulation.py. Ein PD-Regler berechnet fortlaufend Kräfte und Drehmomente, die den Schläger abhängig vom Abstand zur Zielpose beschleunigen (Proportionalanteil) und gleichzeitig über die aktuelle Geschwindigkeit gegensteuern, um Überschwingen zu dämpfen (Differentialanteil), statt ihn unphysikalisch zu teleportieren.",
     )
     add_figure(
         doc,
