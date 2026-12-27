@@ -774,30 +774,35 @@ def build_document() -> None:
             [
                 "Physik-Engine",
                 "MuJoCo",
-                "Starrkörper- und Kontaktphysik mit 0,05 ms Zeitschritt (20 kHz, Newton-Solver, 50 Iterationen) für stabile Kollisionen.",
+                "Dreidimensionale Starrkörper- und Kontaktphysik sowie integrierter Echtzeit-Viewer.",
             ],
             [
                 "RL-Schnittstelle",
                 "Gymnasium",
-                "Umgebung table_tennis_rl/TableTennis-v0 mit normierten float32-Räumen ([-1, 1]) und FlattenObservation-Wrapper.",
+                "Standardisierte Schnittstelle zwischen Agent und Simulationsumgebung.",
             ],
             [
                 "RL-Algorithmen",
                 "Stable-Baselines3",
-                "On-Policy-Baseline (PPO) sowie sample-effizientes Off-Policy-Training (SAC) inkl. SubprocVecEnv und Replay-Buffer-Speicherung.",
+                "Training und Evaluation der Agenten (PPO und SAC).",
             ],
             [
-                "Numerik & Video",
-                "NumPy & mediapy",
-                "Quaternionen-Mathematik, Vektornormierung und entkoppeltes Offscreen-Video-Rendering (60 FPS) bzw. Live-Viewer.",
+                "Numerik",
+                "NumPy",
+                "Vektor- und Quaternionen-Berechnungen sowie Normierung der Zustandsdaten.",
+            ],
+            [
+                "Video-Export",
+                "mediapy",
+                "Speichern der gerenderten Einzelbilder als Videodatei.",
             ],
             [
                 "Projektverwaltung",
                 "Python 3.12 / Hatchling",
-                "Saubere Paketstruktur (src/table_tennis_rl/) und reproduzierbare Installation über pip install -e .",
+                "Paketstruktur und Verwaltung der Projektabhängigkeiten.",
             ],
         ],
-        [3.1, 3.3, 8.6],
+        [3.2, 3.4, 8.4],
         font_size=8.8,
         caption="Tabelle 2-1: Übersicht des eingesetzten Technologie-Stacks und der jeweiligen Aufgaben im Projekt.",
     )
@@ -805,7 +810,7 @@ def build_document() -> None:
     add_h2(doc, "2.2 Zusammenspiel von Agent, Gymnasium und MuJoCo")
     add_body(
         doc,
-        "Kern der Architektur ist die klare Trennung zwischen der RL-Steuerungslogik (src/table_tennis_rl/envs/table_tennis.py) und der physikalischen Simulation (src/table_tennis_rl/envs/mujoco_simulation.py). Pro env.step() – ausgeführt mit einer Aktionsfrequenz von 30 Hz – sendet der Agent eine normierte Aktion an die Umgebung. Diese skaliert die Werte in physikalische Zielgrößen (Zielposition und Ziel-Quaternion) und übergibt sie an einen internen Proportional-Differential-Regler (PD-Regler) in mujocoSimulation.",
+        "Kern der Architektur ist die klare Trennung zwischen der RL-Steuerungslogik (src/table_tennis_rl/envs/table_tennis.py) und der physikalischen Simulation (src/table_tennis_rl/envs/mujoco_simulation.py). Das Projekt ist über pyproject.toml als installierbares Python-Paket (src/table_tennis_rl/, Installation per pip install -e .) strukturiert und registriert die Umgebung unter der Kennung table_tennis_rl/TableTennis-v0. Pro env.step() – ausgeführt mit einer Aktionsfrequenz von 30 Hz – sendet der Agent eine normierte Aktion an die Umgebung. Diese skaliert die Werte in physikalische Zielgrößen (Zielposition und Ziel-Quaternion) und übergibt sie an einen internen Proportional-Differential-Regler (PD-Regler) in mujocoSimulation.",
     )
     add_figure(
         doc,
@@ -822,7 +827,7 @@ def build_document() -> None:
     add_h2(doc, "2.3 Physikalische Modellierung und Regelung")
     add_body(
         doc,
-        "Die gesamte dreidimensionale Szene ist als XML-Modell direkt in mujoco_simulation.py definiert. Tisch, Netz, Ball und Schläger orientieren sich an realen Größen- und Massenverhältnissen.",
+        "Die gesamte dreidimensionale Szene ist als XML-Modell direkt in mujoco_simulation.py definiert und arbeitet mit einem Zeitschritt von 0,05 ms (20 kHz, Newton-Solver mit 50 Iterationen). Tisch, Netz, Ball und Schläger orientieren sich an realen Größen- und Massenverhältnissen.",
     )
     add_figure(
         doc,
@@ -927,7 +932,7 @@ def build_document() -> None:
     add_h2(doc, "2.4 Observations-, Aktions- und Belohnungsdesign")
     add_body(
         doc,
-        "Sämtliche Eingaben und Ausgaben der Umgebung werden als float32-Werte auf das Intervall [-1, 1] (beziehungsweise [0, 1] für die vertikale z-Koordinate) normiert und begrenzt, um die Konvergenz der neuronalen Netze zu stabilisieren. Die finale Konfiguration nutzt eine 19-dimensionale Observation sowie einen siebendimensionalen Aktionsraum (Tabelle 2-3).",
+        "Sämtliche Eingaben und Ausgaben der Umgebung werden als float32-Werte auf das Intervall [-1, 1] (beziehungsweise [0, 1] für die vertikale z-Koordinate) normiert und begrenzt, um die Konvergenz der neuronalen Netze zu stabilisieren. Die finale Konfiguration nutzt eine 19-dimensionale Observation sowie einen siebendimensionalen Aktionsraum (Tabelle 2-3); der Gymnasium-Wrapper FlattenObservation führt dabei die getrennten Beobachtungs-Dictionaries für Ball und Schläger zu einem flachen Eingangsvektor für Stable-Baselines3 zusammen.",
     )
     add_styled_table(
         doc,
