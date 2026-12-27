@@ -750,13 +750,17 @@ def build_document() -> None:
     add_h2(doc, "1.3 Abgrenzung zum Vorversuch")
     add_body(
         doc,
-        "Auf dem separaten Git-Branch „ball-fallen-lassen“ befindet sich ein früher, minimalistischer zweidimensionaler Vorversuch auf Basis von matplotlib (BallDrop). Darin bewegte sich ein scheibenförmiger Agent in der Ebene mit diskreten MultiDiscrete-Aktionen unter Einsatz von Proximal Policy Optimization (PPO) und VecNormalize lediglich unter einen senkrecht herabfallenden Punkt. Dieser Prototyp diente ausschließlich zum ersten Kennenlernen von Gymnasium und Stable-Baselines3 und wurde vor Beginn der eigentlichen MuJoCo-Umgebung bewusst abgeschlossen.",
+        "Auf dem separaten Git-Branch „ball-fallen-lassen“ befindet sich ein früher, bewusst minimalistischer Vorversuch auf Basis von matplotlib (BallDrop). Darin sollte ein scheibenförmiger Agent in einem vereinfachten zweidimensionalen Feld lediglich unter einen herabfallenden, sich auch seitlich bewegenden Punkt fahren, bevor dieser den Boden erreicht. Ziel dieses Prototyps war ausschließlich das erste Kennenlernen des Zusammenspiels zwischen Gymnasium und Stable-Baselines3 – ohne die zusätzliche Komplexität einer dreidimensionalen Physiksimulation.",
+    )
+    add_body(
+        doc,
+        "Der Vorversuch lieferte drei zentrale Erkenntnisse, die direkt in das Hauptprojekt übernommen wurden: Erstens wurde die Grundstruktur einer eigenen Gymnasium-Umgebung (Beobachtungs- und Aktionsräume, Schrittlogik, Abbruchbedingung sowie vom Training getrennte Visualisierung) erprobt. Zweitens zeigte sich die Bedeutung einer sauberen Normierung der Eingaben: Da Positionen, Fallhöhe und Geschwindigkeiten in Rohform stark unterschiedliche Wertebereiche aufweisen (zum Beispiel eine Höhe bis 180 gegenüber seitlichen Geschwindigkeiten zwischen −5 und +5), wurden sämtliche Beobachtungen auf einen einheitlichen Bereich zwischen −1 und 1 (beziehungsweise 0 und 1 für die Höhe) skaliert, um ein stabiles Lernen des neuronalen Netzes zu ermöglichen. Drittens bewährte sich eine Kombination aus kleinem Annäherungs-Anreiz während der Episode und einer klaren Abschlussbelohnung beziehungsweise Strafe beim Treffen oder Verfehlen. Nach diesem erfolgreichen Funktionstest wurde der Prototyp bewusst abgeschlossen und durch die eigentliche MuJoCo-Umgebung abgelöst.",
     )
 
     # -----------------------------------------------------------------------
     # 2. Technologien und Systemarchitektur
     # -----------------------------------------------------------------------
-    add_h1(doc, "2. Technologien und Systemarchitektur")
+    add_h1(doc, "2. Technologien und Systemarchitektur", page_break_before=True)
 
     add_h2(doc, "2.1 Eingesetzter Technologie-Stack")
     add_body(
@@ -1247,7 +1251,7 @@ def build_document() -> None:
     # -----------------------------------------------------------------------
     # 4. Herausforderungen und Lösungsansätze
     # -----------------------------------------------------------------------
-    add_h1(doc, "4. Herausforderungen und Lösungsansätze")
+    add_h1(doc, "4. Herausforderungen und Lösungsansätze", page_break_before=True)
     add_body(
         doc,
         "Im Projektverlauf traten mehrere typische Herausforderungen an der Schnittstelle von Physiksimulation und Reinforcement Learning auf. Die sechs wichtigsten Problemfelder werden im Folgenden strukturiert nach Problem, Ursache, Lösung und Ergebnis dargestellt.",
@@ -1308,7 +1312,7 @@ def build_document() -> None:
     # -----------------------------------------------------------------------
     # 5. Fazit und Ausblick
     # -----------------------------------------------------------------------
-    add_h1(doc, "5. Fazit und Ausblick")
+    add_h1(doc, "5. Fazit und Ausblick", page_break_before=True)
 
     add_h2(doc, "5.1 Zusammenfassung der Ergebnisse")
     add_body(

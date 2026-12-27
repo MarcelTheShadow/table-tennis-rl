@@ -15,3 +15,10 @@ dependencies = [
   "gymnasium",
   "stable-baselines3",
 ]
+
+[project.optional-dependencies]
+docs = [
+  "matplotlib",
+  "Pillow",
+  "python-docx",
+]
