@@ -1439,7 +1439,7 @@ def build_document() -> None:
     add_h3(doc, "3.3.3 Training 3 – Gescheiterter Vollausbau mit Soft Actor-Critic")
     add_body(
         doc,
-        "Um Trainingsdauer und Dateneffizienz deutlich zu verbessern, wurde in Training 3 auf SAC umgestellt und die Simulation auf sechs Prozessorkernen parallelisiert. Anders als PPO legt SAC erlebte Schritte in einem sogenannten Replay Buffer (einem Zwischenspeicher für bis zu 200.000 vergangene Übergänge) ab und lernt mehrfach aus älteren Erfahrungen, statt sie nach jedem Update zu verwerfen.",
+        "Um Trainingsdauer und Dateneffizienz deutlich zu verbessern, wurde in Training 3 auf SAC umgestellt und die Simulation auf sechs Prozessorkernen parallelisiert. Anders als PPO legt SAC erlebte Schritte in einem sogenannten Replay Buffer (einem Zwischenspeicher für bis zu 200.000 vergangene Entscheidungsschritte) ab und lernt mehrfach aus älteren Erfahrungen, statt sie nach jedem Update zu verwerfen.",
     )
     add_body(
         doc,
@@ -1532,44 +1532,44 @@ def build_document() -> None:
         (
             "4.1 Kontaktphysik und Zeitschritt-Kalibrierung",
             "Der kleine und leichte Tischtennisball (Radius 2 cm, Masse 2,7 g) neigt bei zu großen Zeitschritten zu instabilen Kollisionen oder Durchdringung der Tischplatte.",
-            "Standard-Simulationsschritte sind für den sehr kurzen elastischen Kontakt des Balls zu grob; zudem bestimmen solref und solimp maßgeblich die Rückprallhöhe.",
-            "Absenkung des MuJoCo-Zeitschritts auf 0,05 ms (20 kHz, Newton-Solver mit 50 Iterationen) und gezielte Kalibrierung der Kontaktpaare zwischen Ball und Platte.",
-            "Stabile Kollisionen ohne Durchtunneln und ein konsistenter Rücksprung von 25,68 cm aus 30 cm Fallhöhe – leicht oberhalb des ITTF-Tischrichtwerts (ca. 23 cm) und wegen fehlendem Luftwiderstand bei größeren Höhen etwas elastischer.",
+            "Standard-Simulationsschritte sind für den sehr kurzen elastischen Kontakt des Balls zu grob. Kontaktparameter wie solref und solimp bestimmen das Rückprallverhalten maßgeblich.",
+            "Absenkung des MuJoCo-Zeitschritts auf 0,05 ms (20 kHz). Zusätzlich erfolgte die gezielte Abstimmung sämtlicher Kontaktpaare, an denen der Tischtennisball beteiligt ist.",
+            "Stabile, reproduzierbare Kollisionen ohne Durchtunneln sowie ein sinnvoll abgestimmter Kontakt: Im MuJoCo-Vakuum ergeben sich 25,68 cm Rücksprung aus 30 cm Fallhöhe; mit zugeschaltetem Luftwiderstand wären es rund 23,8 cm und damit nah am ITTF-Richtwert in Höhe von 23 cm (Messungen auf Basis von measure_ball_bounce.py). Auf isolierten Luftwiderstand wurde im Training bewusst verzichtet, da er ohne den gekoppelten Magnus-Effekt ein unvollständiges Flugverhalten erzeugen würde.",
         ),
         (
             "4.2 Dreidimensionale Orientierung über Quaternionen und Regelung",
-            "Freie Schlägerrotationen sind über Euler-Winkel fehleranfällig (Gimbal Lock, Unstetigkeiten) und lassen sich nicht direkt als Sprungbefehle an die Physik übergeben.",
-            "Unstetige Winkelrepräsentationen erzeugen harte Sprünge im Aktionsraum und erschweren das Lernen.",
-            "Durchgehende Nutzung normierter Einheits-Quaternionen sowie ein zweistufiger PD-Regler, der den kürzesten Rotationsfehler in begrenzte Drehmomente (maximal 0,5 Nm) umsetzt.",
-            "Glatte, physikalisch begrenzte Schlägerbewegungen ohne Sprünge; der Agent nutzt die Schlägerneigung aktiv für druckvolle Schläge mit Rotation.",
+            "Eine freie dreidimensionale Schlägerrotation muss sowohl physikalisch stabil als auch für das Training zuverlässig erlernbar dargestellt und über weiche, begrenzte Bewegungen statt Sprungbefehle geregelt werden.",
+            "Klassische dreidimensionale Euler-Winkel führen zu Blockaden (Gimbal Lock) und harten Sprüngen an Winkelgrenzen. Vierdimensionale Quaternionen vermeiden diese Fehler, vergrößern aber gleichzeitig den Aktions- und Beobachtungsraum um eine zusätzliche Dimension und müssen stets auf Einheitslänge normiert sein.",
+            "Durchgehende Verwendung normierter Einheits-Quaternionen (inklusive Abfangen von Nullvektoren) in Kombination mit dem zweistufigen PD-Regler, der den kürzesten Drehweg in begrenzte Drehmomente (maximal 0,5 Nm) umsetzt.",
+            "Glatte, physikalisch begrenzte Schlägerbewegungen ohne Winkelblockaden oder Sprünge; der Agent nutzt die Schlägerneigung aktiv für druckvolle Schläge mit Rotation.",
         ),
         (
             "4.3 Vermeidung von „Reward Hacking“",
-            "RL-Agenten finden konsequent Schlupflöcher in der Belohnungsfunktion: Im Projekt zeigte sich dies durch potenzielle Grifftreffer, mehrfaches Nachführen, zu vorsichtiges Spielen sowie Nachfolgen übers Netz.",
+            "RL-Agenten finden konsequent Schlupflöcher in der Belohnungsfunktion: Im Projekt zeigte sich dies durch potenzielle Grifftreffer, mehrfaches Nachführen des Balls sowie Nachfolgen übers Netz.",
             "Unvollständig definierte Regeln und zu milde Strafen machen Regelverstöße lokal lohnender als einen sauberen Schlag.",
-            "Einführung eines Kontakt-Cooldowns von 0,1 s, einer eigenen Kontaktklasse für den Holzgriff (−1,0), einer strengen Strafe für jeden weiteren Blattkontakt (−10,0), der Abschaffung der Spielfeldgrenzen-Strafe sowie einer kontinuierlichen Strafe für x < 0.",
+            "Einführung einer eigenen Kontaktklasse für den Holzgriff (−1,0), einer strengen Strafe für jeden weiteren Blattkontakt (−10,0) sowie einer kontinuierlichen Strafe für das Übergreifen über die gegnerische Tischhälfte (x < 0).",
             "Kein einziger Doppeltreffer und kein einziger Grifftreffer über 100 Test-Seeds im finalen Modell; der Schläger verbleibt sauber auf der eigenen Tischhälfte.",
         ),
         (
             "4.4 Effizienz und Parallelisierung (PPO im Vergleich zu SAC)",
             "PPO auf einem einzelnen Prozessorkern benötigte in Training 2 über drei Mio. Schritte und entsprechend lange Rechenzeit für eine stabile Generalisierung.",
-            "On-Policy-Verfahren verwerfen gesammelte Erfahrungen nach jedem Update, und ein einzelner Simulationsprozess nutzt Mehrkernprozessoren kaum aus.",
-            "Umstieg auf das Off-Policy-Verfahren SAC (Replay Buffer mit 200.000 Übergängen) kombiniert mit SubprocVecEnv über sechs parallele Kerne sowie synchroner Speicherung von Modell und Buffer.",
+            "On-Policy-Verfahren wie PPO verwerfen gesammelte Erfahrungen nach jedem Update, und ein einzelner Simulationsprozess nutzt Mehrkernprozessoren kaum aus.",
+            "Umstieg auf das Off-Policy-Verfahren SAC mit einem Replay Buffer der letzten 200.000 Entscheidungsschritte. Darüber hinaus Parallelisierung über sechs Kerne mit SubprocVecEnv und synchrone Speicherung von Modell und Buffer.",
             "Deutlich höherer Simulationsdurchsatz und rund sechsmal bessere Effizienz: 90 % Trefferquote bereits nach 450.000 Schritten.",
         ),
         (
-            "4.5 Problematik der Dimensionalität des Aktionsraums",
-            "In Training 3 erreichte SAC bis zu 480.000 Schritten keinerlei Plattentreffer und zeigte stark unruhiges Explorationsverhalten.",
-            "Die gleichzeitige Ausweitung von drei auf dreizehn Aktionsdimensionen vergrößerte den Suchraum drastisch. Zusätzliche Ziel- und Winkelgeschwindigkeiten waren gegenüber dem PD-Regler redundant.",
-            "Gezielte Reduktion des Aktionsraums auf sieben Dimensionen (Zielposition und Quaternion) sowie Entfernung der Schläger-Winkelgeschwindigkeit aus der Observation.",
+            "4.5 Problematik der Dimensionalität des Aktions- und Observationsraums",
+            "In Training 3 erreichte SAC innerhalb von 480.000 Schritten keinerlei Plattentreffer und zeigte stark unruhiges Explorationsverhalten.",
+            "Die gleichzeitige Ausweitung des Aktionsraums von drei auf dreizehn Dimensionen und des Observationsraums von zwölf auf 22 Dimensionen erhöhte die Zahl der Eingaben und Steuergrößen drastisch, die der Agent parallel verarbeiten und aufeinander abstimmen muss. Zudem waren die zusätzlichen Steuergrößen für die lineare Zielgeschwindigkeit und die Ziel-Winkelgeschwindigkeit bei einer Aktionsfrequenz von 30 Hz und dem eingesetzten PD-Regler redundant.",
+            "Gezielte Reduktion des Aktionsraums auf sieben Dimensionen (Zielposition und Rotation) sowie Entfernung der Schläger-Winkelgeschwindigkeit aus der Observation (19 Dimensionen).",
             "Durchbruch in Training 4: ruhige, zielgerichtete Schlägerführung und eine Trefferquote von 100 % beim Checkpoint 1.065.000 Steps.",
         ),
         (
             "4.6 Entkopplung von Aktionsfrequenz und Rendering",
-            "Das Erzeugen von Videos (60 FPS) oder das Drosseln auf Echtzeit darf weder den Trainingstakt (30 Hz) verlangsamen noch die Physik beeinflussen.",
-            "Eine direkte Kopplung von Render-Rate und Entscheidungsschritt würde ruckelige Videos liefern oder den Trainingsdurchsatz massiv bremsen.",
-            "Trennung der Frequenzen in TableTennisEnv und mujocoSimulation: Im Trainingsmodus entfällt das Rendering vollständig; Videos werden nur bei Erreichen des nächsten Frame-Zeitpunkts aufgenommen.",
-            "Voller Trainingsdurchsatz ohne Grafik-Overhead sowie reproduzierbare Videos mit identischem Belohnungsverlauf wie im Trainingsmodus.",
+            "Das Training soll möglichst schnell ohne Grafikausgabe laufen, während Videos flüssig mit 60 FPS aufgenommen und Live-Ansichten im MuJoCo-Viewer in Echtzeit dargestellt werden sollen – ohne die Physik oder die Entscheidungen des Agenten zu beeinflussen.",
+            "Der Agent trifft nur 30-mal pro Sekunde (30 Hz) eine neue Entscheidung – nimmt man genau dort ein Bild auf, erhält man höchstens 30 Bilder pro Sekunde statt flüssiger 60 FPS. Beim Live-Rendering im Viewer wiederum rechnet der Computer die Simulation oft deutlich schneller (oder auf schwacher Hardware langsamer) als die reale Zeit, sodass das Spielgeschehen ohne Synchronisation wie im Zeitraffer oder in Zeitlupe abläuft. Im Training hingegen wäre jede Bildberechnung unnötiger Rechenaufwand, der den Trainingsdurchsatz massiv bremst.",
+            "Strikte Trennung über drei Rendering-Modi in TableTennisEnv und mujocoSimulation: Im Trainingsmodus (None) entfällt jede Bildberechnung; im Video-Modus werden Einzelbilder entkoppelt vom 30-Hz-Takt genau bei Erreichen des nächsten 60-FPS-Zeitpunkts aufgenommen; im Live-Modus (human) synchronisiert ein Echtzeit-Timer (perf_counter) den Viewer gegen die Simulationszeit.",
+            "Voller Trainingsdurchsatz ohne Grafik-Overhead, flüssige und deterministisch reproduzierbare 60-FPS-Videos mit identischem Belohnungsverlauf wie im Trainingsmodus sowie eine ruhige Echtzeit-Ansicht im Live-Viewer.",
         ),
     ]
 
