@@ -1123,92 +1123,108 @@ def build_document() -> None:
     add_styled_table(
         doc,
         [
-            "Raum / Teilsignal",
+            "Teilsignal (Observation)",
             "Dim.",
             "Physikalischer Bereich",
-            "Normiert",
             "Status in Training 4",
         ],
         [
             [
-                "Obs: Ball-Position (x, y, z)",
+                "Ball-Position (x, y, z)",
                 "3",
-                "x∈[-3,3], y∈[-2,2], z∈[0,3] m",
-                "[-1,1] / [0,1]",
+                "x ∈ [−3, 3], y ∈ [−2, 2], z ∈ [0, 3] m",
                 "Aktiv",
             ],
             [
-                "Obs: Ball-Geschwindigkeit",
+                "Ball-Geschwindigkeit",
                 "3",
-                "[-30, 30] m/s pro Achse",
-                "[-1, 1]",
+                "[−30, 30] m/s pro Achse",
                 "Aktiv",
             ],
             [
-                "Obs: Ball-Rotation (Spin)",
+                "Ball-Rotation (Spin)",
                 "3",
-                "[-500, 500] rad/s pro Achse",
-                "[-1, 1]",
+                "[−500, 500] rad/s pro Achse",
                 "Aktiv (Ball gesamt: 9D)",
             ],
             [
-                "Obs: Schläger-Position",
+                "Schläger-Position",
                 "3",
-                "x∈[-4,4], y∈[-3,3], z∈[0,4] m",
-                "[-1,1] / [0,1]",
+                "x ∈ [−4, 4], y ∈ [−3, 3], z ∈ [0, 4] m",
                 "Aktiv",
             ],
             [
-                "Obs: Schläger-Geschwindigkeit",
+                "Schläger-Geschwindigkeit",
                 "3",
-                "[-8, 8] m/s pro Achse",
-                "[-1, 1]",
+                "[−8, 8] m/s pro Achse",
                 "Aktiv",
             ],
             [
-                "Obs: Schläger-Quaternion",
+                "Schläger-Quaternion",
                 "4",
-                "Einheits-Quaternion [w,x,y,z]",
-                "[-1, 1]",
+                "Einheits-Quaternion [w, x, y, z]",
                 "Aktiv (Schläger gesamt: 10D)",
             ],
             [
-                "Obs: Schläger-Winkelgeschw.",
+                "Schläger-Winkelgeschw.",
                 "3",
-                "[-20, 20] rad/s pro Achse",
-                "[-1, 1]",
-                "Entfernt (in Training 3 aktiv)",
-            ],
-            [
-                "Action: Zielposition (x, y, z)",
-                "3",
-                "x∈[-4,4], y∈[-3,3], z∈[0,4] m",
-                "[-1,1] / [0,1]",
-                "Aktiv",
-            ],
-            [
-                "Action: Ziel-Quaternion",
-                "4",
-                "Normiert [w,x,y,z]",
-                "[-1, 1]",
-                "Aktiv (Action gesamt: 7D)",
-            ],
-            [
-                "Action: Ziel-Vel. & Ziel-ω",
-                "6",
-                "[-8,8] m/s · [-20,20] rad/s",
-                "[-1, 1]",
+                "[−20, 20] rad/s pro Achse",
                 "Entfernt (in Training 3 aktiv)",
             ],
         ],
-        [3.8, 1.1, 3.9, 2.4, 3.8],
-        font_size=8.1,
-        caption="Tabelle 2-3: Normierte Observations- und Aktionsräume der finalen Konfiguration (19D / 7D) im Vergleich zu Training 3.",
+        [4.5, 1.3, 4.9, 4.3],
+        font_size=8.6,
+        caption="Tabelle 2-3: Observationsraum der finalen Konfiguration (19D) im Vergleich zu Training 3 (22D).",
+        keep_together=True,
+    )
+
+    add_styled_table(
+        doc,
+        [
+            "Teilsignal (Action)",
+            "Dim.",
+            "Physikalischer Bereich",
+            "Status in Training 4",
+        ],
+        [
+            [
+                "Zielposition (x, y, z)",
+                "3",
+                "x ∈ [−4, 4], y ∈ [−3, 3], z ∈ [0, 4] m",
+                "Aktiv",
+            ],
+            [
+                "Ziel-Quaternion",
+                "4",
+                "Normiert [w, x, y, z]",
+                "Aktiv (Action gesamt: 7D)",
+            ],
+            [
+                "Ziel-Geschwindigkeit",
+                "3",
+                "[−8, 8] m/s pro Achse",
+                "Entfernt (in Training 3 aktiv)",
+            ],
+            [
+                "Ziel-Winkelgeschwindigkeit",
+                "3",
+                "[−20, 20] rad/s pro Achse",
+                "Entfernt (in Training 3 aktiv)",
+            ],
+        ],
+        [4.5, 1.3, 4.9, 4.3],
+        font_size=8.6,
+        caption="Tabelle 2-4: Aktionsraum der finalen Konfiguration (7D) im Vergleich zu Training 3 (13D).",
+        keep_together=True,
     )
 
     add_body(
         doc,
-        "Wie Tabelle 2-3 zeigt, verwendet die finale Konfiguration eine 19-dimensionale Observation sowie einen siebendimensionalen Aktionsraum. Die vom Gymnasium Environment berechnete Belohnungsfunktion wurde bewusst schlank gehalten, damit der Agent das eigentliche Spielziel ohne unerwünschte Nebeneffekte verfolgt. Ab Training 3 wurden sämtliche Grundbelohnungen gegenüber den ersten beiden Stufen durch zehn geteilt, um eine ruhigere Wertskala für Soft Actor-Critic (SAC) zu erreichen. Der Geschwindigkeits- und Spin-Bonus beim Treffer der gegnerischen Hälfte berechnet sich gemäß Gleichung (2-6), die Annäherungs-Strafe vor dem ersten Ballkontakt gemäß Gleichung (2-7):",
+        "Wie Tabelle 2-3 und Tabelle 2-4 zeigen, nutzt die finale Konfiguration eine 19-dimensionale Observation sowie einen siebendimensionalen Aktionsraum. Die vom Gymnasium Environment berechnete Belohnungsfunktion wurde bewusst schlank gehalten, damit der Agent das eigentliche Spielziel ohne unerwünschte Nebeneffekte verfolgt. Ab Training 3 wurde zudem der Trainingsalgorithmus auf Soft Actor-Critic (SAC) umgestellt, da dieses Verfahren im kontinuierlichen Aktionsraum bessere Ergebnisse versprach; gleichzeitig wurden alle Grundbelohnungen durch zehn geteilt, um eine ruhigere Wertskala zu erhalten.",
+    )
+    add_body(
+        doc,
+        "Die beiden folgenden Formeln zeigen vorab zwei einzelne Teilkomponenten der gesamten Belohnung. Gleichung (2-6) beschreibt den Bonus für Geschwindigkeit und Rotation beim Treffen der gegnerischen Tischhälfte, während Gleichung (2-7) die kleine Annäherungs-Strafe vor dem ersten Ballkontakt festlegt. Beide gehen anschließend in die Gesamtübersicht ein.",
     )
 
     # Gleichung (2-6): Echter Bruchstrich für Speed- und Spin-Bonus
@@ -1287,11 +1303,12 @@ def build_document() -> None:
         ],
         [4.5, 2.5, 2.6, 5.4],
         font_size=8.2,
-        caption="Tabelle 2-4: Vollständige Reward-Struktur in Training 4 (aus table_tennis.py).",
+        caption="Tabelle 2-5: Vollständige Reward-Struktur in Training 4 (aus table_tennis.py).",
+        keep_together=True,
     )
     add_body(
         doc,
-        "Alle in Tabelle 2-4 aufgeführten Belohnungs- und Strafrichtlinien greifen zusammen, damit der Agent genau einen sauberen Schlag mit dem Schlägerblatt ausführt und dem Ball nach dem Treffer nicht über das Netz folgt.",
+        "Alle in Tabelle 2-5 aufgeführten Belohnungs- und Strafrichtlinien greifen zusammen, damit der Agent genau einen sauberen Schlag mit dem Schlägerblatt ausführt und dem Ball nach dem Treffer nicht über das Netz folgt.",
     )
     add_body(
         doc,

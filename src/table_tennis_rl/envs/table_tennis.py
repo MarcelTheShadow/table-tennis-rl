@@ -212,7 +212,7 @@ class TableTennisEnv(gym.Env):
             position=(action[0] * 4, action[1] * 3, action[2] * 4),
             rotation=rotation,
             # Theoretisch möglich, aber wegen Komplexität aus training-3 rausgenommen:
-            # rotation=action[6:10],
+            # velocity=action[3:6],
             # angular_velocity=(action[10:13] * 20),
         )
 
