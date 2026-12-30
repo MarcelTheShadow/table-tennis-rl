@@ -570,6 +570,7 @@ def add_styled_table(
     font_size: float = 9.0,
     caption: str | None = None,
     keep_together: bool = False,
+    cell_pad_v: int = 55,
 ):
     tbl = doc.add_table(rows=1 + len(rows), cols=len(headers))
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -584,7 +585,7 @@ def add_styled_table(
         cell.width = Cm(width_cm)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         set_cell_shading(cell, ACCENT_HEX)
-        set_cell_margins(cell, top=65, bottom=65, left=80, right=80)
+        set_cell_margins(cell, top=cell_pad_v + 15, bottom=cell_pad_v + 15, left=80, right=80)
         p = cell.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
         p.paragraph_format.line_spacing = 1.1
@@ -604,7 +605,7 @@ def add_styled_table(
             cell.width = Cm(width_cm)
             cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
             set_cell_shading(cell, bg)
-            set_cell_margins(cell, top=55, bottom=55, left=80, right=80)
+            set_cell_margins(cell, top=cell_pad_v, bottom=cell_pad_v, left=80, right=80)
             p = cell.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT
             p.paragraph_format.line_spacing = 1.15
@@ -910,6 +911,7 @@ def build_document() -> None:
         [3.2, 3.4, 8.4],
         font_size=8.8,
         caption="Tabelle 2-1: Übersicht des eingesetzten Technologie-Stacks und der jeweiligen Aufgaben im Projekt.",
+        cell_pad_v=95,
     )
     add_body(
         doc,
@@ -1002,6 +1004,7 @@ def build_document() -> None:
         font_size=9.5,
         caption="Tabelle 2-2: MuJoCo-Kontaktpaare zwischen Ball und Spielfeldelementen sowie deren Einordnung für das Rewarding.",
         keep_together=True,
+        cell_pad_v=95,
     )
     add_body(
         doc,
@@ -1176,6 +1179,7 @@ def build_document() -> None:
         font_size=8.6,
         caption="Tabelle 2-3: Observationsraum der finalen Konfiguration (19D) im Vergleich zu Training 3 (22D).",
         keep_together=True,
+        cell_pad_v=95,
     )
 
     add_styled_table(
@@ -1216,6 +1220,7 @@ def build_document() -> None:
         font_size=8.6,
         caption="Tabelle 2-4: Aktionsraum der finalen Konfiguration (7D) im Vergleich zu Training 3 (13D).",
         keep_together=True,
+        cell_pad_v=95,
     )
 
     add_body(
@@ -1338,7 +1343,7 @@ def build_document() -> None:
     add_h2(doc, "3.1 Entwicklung der Simulations- und Trainingsbasis")
     add_body(
         doc,
-        "Die Projektentwicklung erfolgte inkrementell in zwei Hauptphasen. Zunächst wurde die MuJoCo-Szene aufgebaut, physikalisch kalibriert und mit dem PD-Regler sowie einer sauberen Gymnasium-Schnittstelle ausgestattet. Anschließend wurden die Agenten in vier aufeinander aufbauenden Experimenten trainiert. Nach jedem Lauf wurden Schwachstellen in den jeweiligen erkenntnisse.txt-Dateien festgehalten und gezielt in der nächsten Iteration adressiert.",
+        "Die Projektentwicklung erfolgte inkrementell in zwei Hauptphasen. Zunächst wurde die MuJoCo-Szene aufgebaut, physikalisch kalibriert und mit dem PD-Regler sowie einer sauberen Gymnasium-Schnittstelle ausgestattet. Anschließend wurden die Agenten in vier aufeinander aufbauenden Experimenten trainiert. Nach jedem Lauf wurden Schwachstellen in den jeweiligen erkenntnisse.txt-Dateien festgehalten (abgelegt im checkpoints-Ordner zusammen mit den trainierten Zwischenständen) und gezielt in der nächsten Iteration adressiert.",
     )
 
     add_h2(doc, "3.2 Übersicht der vier Trainingsstufen")
@@ -1348,47 +1353,54 @@ def build_document() -> None:
             "Stufe",
             "Algorithmus",
             "Startpose",
-            "Obs / Action",
+            "Obs",
+            "Action",
             "Umfang (bester)",
             "Kernaussage",
         ],
         [
             [
-                "Training 1\n(bc00d8f)",
+                "Training 1",
                 "PPO\n(1 Kern)",
                 "Statisch",
-                "12D / 3D",
+                "12D",
+                "3D",
                 "300k\n(best: 260k)",
                 "Machbarkeitsnachweis aus fester Startpose.",
             ],
             [
-                "Training 2\n(ea3fb75)",
+                "Training 2",
                 "PPO\n(1 Kern)",
                 "Zufällig",
-                "12D / 3D",
+                "12D",
+                "3D",
                 "3,04 Mio.\n(best: 2,75 Mio.)",
                 "> 90 % Treffer, aber lange Dauer & Nachfolgen.",
             ],
             [
-                "Training 3\n(1f96760)",
+                "Training 3",
                 "SAC\n(6 Kerne)",
                 "Zufällig",
-                "22D / 13D",
+                "22D",
+                "13D",
                 "480k\n(abgebr.)",
                 "0 % Treffer: 13D überfordert Exploration.",
             ],
             [
-                "Training 4\n(main)",
+                "Training 4",
                 "SAC\n(6 Kerne)",
                 "Zufällig",
-                "19D / 7D",
+                "19D",
+                "7D",
                 "1,50 Mio.\n(best: 1,065 Mio.)",
                 "90 % bei 450k; 100 % bei 1,065 Mio. Steps.",
             ],
         ],
-        [2.0, 2.0, 1.7, 2.0, 2.7, 4.6],
+        [2.0, 1.9, 1.6, 1.1, 1.2, 2.7, 4.5],
         font_size=8.1,
-        caption="Tabelle 3-1: Gegenüberstellung der vier Trainingsstufen inkl. Git-Commits und jeweils bestem Checkpoint.",
+        caption="Tabelle 3-1: Gegenüberstellung der vier Trainingsstufen und des jeweils besten Checkpoints.",
+        keep_together=True,
+        cell_pad_v=95,
     )
 
     add_body(
@@ -1396,30 +1408,40 @@ def build_document() -> None:
         "Tabelle 3-1 fasst den technischen Aufbau und den Trainingsumfang aller vier Stufen kompakt zusammen.",
     )
 
-    add_callout(
-        doc,
-        "Hinweis zur Reproduktion älterer Trainingsstufen:",
-        "Da sich Observations-, Aktions- und Reward-Definitionen zwischen den Stufen geändert haben, muss zum Ansehen oder Auswerten der Checkpoints von training-1 bis training-3 auf den zugehörigen Git-Commit gewechselt werden (bc00d8f für Training 1, ea3fb75 für Training 2 und 1f96760 für Training 3; Training 4 läuft direkt auf main). Außerdem ist nicht immer der letzte Checkpoint der beste, sondern train_260000_steps (Training 1), train_2750000_steps (Training 2) und train_1065000_steps (Training 4).",
+    p_repro = doc.add_paragraph()
+    p_repro.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_repro.paragraph_format.line_spacing = 1.5
+    p_repro.paragraph_format.space_before = Pt(0)
+    p_repro.paragraph_format.space_after = Pt(16.5)
+    r_rl = p_repro.add_run("Hinweis zur Reproduktion älterer Trainingsstufen: ")
+    set_run_font(r_rl, size_pt=11.0, bold=True, color=NAVY)
+    r_rt = p_repro.add_run(
+        "Da sich Observations-, Aktions- und Reward-Definitionen zwischen den Stufen geändert haben, muss zum Ansehen oder Auswerten der Checkpoints von training-1 bis training-3 auf den zugehörigen Git-Commit gewechselt werden (2d28400 für Training 1, 511f862 für Training 2 und 8f5c7a9 für Training 3; Training 4 läuft direkt auf main). Außerdem ist nicht immer der letzte Checkpoint der beste, sondern train_260000_steps (Training 1), train_2750000_steps (Training 2) und train_1065000_steps (Training 4)."
     )
+    set_run_font(r_rt, size_pt=11.0)
 
     add_h2(doc, "3.3 Detailanalyse der vier Trainingsläufe")
 
     add_h3(doc, "3.3.1 Training 1 – Statischer Start")
     add_body(
         doc,
-        "Ziel war der Nachweis, dass PD-Regler, Kontaktphysik und Belohnungsfunktion grundsätzlich zusammenspielen. Ball und Schläger starteten an festen Positionen, während das Schlägerblatt senkrecht arretiert war. Das Belohnungsschema führte rasch zu gültigen Rückschlägen. In der Nachbetrachtung wurden jedoch vier Defizite erkannt: fehlende Randomisierung der Startpositionen, keine Strafe für Grifftreffer, eine zu milde Strafe nur für den zweiten (nicht jeden weiteren) Schlägerkontakt sowie ein potenzieller Fehlanreiz durch die vorzeitige Beendigung bei Verlassen des Spielbereichs.",
+        "Ziel war der Nachweis, dass PD-Regler, Kontaktphysik und Belohnungsfunktion grundsätzlich zusammenspielen. Ball und Schläger starteten an festen Positionen, während das Schlägerblatt senkrecht ausgerichtet war. Das Belohnungsschema führte rasch zu gültigen Rückschlägen. In der Nachbetrachtung wurden jedoch vier Defizite erkannt: fehlende Randomisierung der Startpositionen, keine Strafe für Grifftreffer, eine zu milde Strafe nur für den zweiten (nicht jeden weiteren) Schlägerkontakt sowie ein potenzieller Fehlanreiz durch die vorzeitige Beendigung bei Verlassen des Spielbereichs.",
     )
 
     add_h3(doc, "3.3.2 Training 2 – Zufällige Startpositionen")
     add_body(
         doc,
-        "Auf Basis der ersten Erkenntnisse wurden zufällige Startbereiche für Ball und Schläger eingeführt, die Griffstrafe aktiviert (−10), die Spielfeldgrenzen-Terminierung entfernt und die Strafe für jeden zusätzlichen Schlägerkontakt auf −100 verschärft. Der Agent generalisierte erfolgreich auf über 90 % Trefferquote. Dennoch zeigten sich drei Grenzen: erstens eine geringe Effizienz auf einem einzelnen Prozessorkern, zweitens begrenzte Schlaghärte und Rotation durch das starre Blatt sowie drittens häufiges Nachfolgen des Schlägers über die Netzlinie.",
+        "Auf Basis der ersten Erkenntnisse wurden zufällige Startbereiche für Ball und Schläger eingeführt, die Griffstrafe aktiviert, die Spielfeldgrenzen-Terminierung entfernt und die Strafe für jeden zusätzlichen Schlägerkontakt deutlich verschärft. Der Agent generalisierte erfolgreich auf über 90 % Trefferquote. Dennoch zeigten sich drei Grenzen: erstens eine geringe Effizienz auf einem einzelnen Prozessorkern, zweitens begrenzte Schlaghärte und Rotation durch das starre Blatt sowie drittens häufiges Nachfolgen des Schlägers über die Netzlinie.",
     )
 
-    add_h3(doc, "3.3.3 Training 3 – Vollausbau mit Soft Actor-Critic")
+    add_h3(doc, "3.3.3 Training 3 – Gescheiterter Vollausbau mit Soft Actor-Critic")
     add_body(
         doc,
-        "Um die Trainingsgeschwindigkeit zu steigern, erfolgte der Wechsel von PPO auf SAC (Replay Buffer für 200.000 Übergänge) in Kombination mit SubprocVecEnv über sechs parallele Prozessorkerne. Gleichzeitig wurden sämtliche Freiheitsgrade auf einmal freigeschaltet (22 Dimensionen in der Observation und dreizehn Aktionsdimensionen), die Belohnungsskala durch zehn geteilt sowie der Geschwindigkeits- und Spin-Bonus und die Netzübertritt-Strafe ergänzt. Bis zu 480.000 Schritten fand der Agent jedoch keine konsistente Strategie (0 % Plattentreffer) und sprang hektisch umher, weshalb der Lauf abgebrochen wurde.",
+        "Um Trainingsdauer und Dateneffizienz deutlich zu verbessern, wurde in Training 3 auf SAC umgestellt und die Simulation auf sechs Prozessorkernen parallelisiert. Anders als PPO legt SAC erlebte Schritte in einem sogenannten Replay Buffer (einem Zwischenspeicher für bis zu 200.000 vergangene Übergänge) ab und lernt mehrfach aus älteren Erfahrungen, statt sie nach jedem Update zu verwerfen.",
+    )
+    add_body(
+        doc,
+        "Gleichzeitig wurden jedoch sämtliche Freiheitsgrade auf einmal freigeschaltet (22 Dimensionen in der Observation und dreizehn Aktionsdimensionen inklusive Ziel- und Winkelgeschwindigkeiten), die Belohnungsskala durch zehn geteilt sowie der Geschwindigkeits- und Spin-Bonus und die Netzübertritt-Strafe ergänzt. Dieser gleichzeitige Sprung auf dreizehn Aktionsdimensionen vergrößerte den Suchraum zu stark: Bis zu 480.000 Schritten fand der Agent keinerlei konsistente Strategie (0 % Plattentreffer) und sprang hektisch im Raum umher, weshalb der Lauf abgebrochen wurde.",
     )
 
     add_h3(doc, "3.3.4 Training 4 – Reduzierter Aktionsraum")
@@ -1479,6 +1501,8 @@ def build_document() -> None:
         [6.4, 4.3, 4.3],
         font_size=8.6,
         caption="Tabelle 3-2: Quantitative Abschlussevaluation der beiden besten SAC-Checkpoints aus Training 4.",
+        keep_together=True,
+        cell_pad_v=95,
     )
 
     add_figure(
