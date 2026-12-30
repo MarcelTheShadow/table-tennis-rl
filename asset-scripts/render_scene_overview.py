@@ -81,7 +81,17 @@ def main() -> None:
 
     os.makedirs("assets", exist_ok=True)
     out_path = "assets/scene_overview.png"
-    plt.subplots_adjust(left=0.02, right=0.98, top=0.90, bottom=0.09, wspace=0.05)
+    plt.subplots_adjust(left=0.02, right=0.98, top=0.90, bottom=0.12, wspace=0.05)
+    fig.text(
+        0.99,
+        0.015,
+        "Echte Simulation · Darstellungsskript KI-generiert (validiert)",
+        ha="right",
+        va="bottom",
+        color="#94a3b8",
+        fontsize=8.0,
+        style="italic",
+    )
     fig.savefig(out_path, facecolor=fig.get_facecolor())
     plt.close(fig)
     print(f"Gespeichert: {out_path}")

@@ -198,6 +198,15 @@ def main() -> None:
                     width=1,
                 )
 
+            ai_note = "Echte Simulation · Videoskript KI-generiert (validiert)"
+            nb = draw.textbbox((0, 0), ai_note, font=font_h2)
+            draw.text(
+                (canvas.width - (nb[2] - nb[0]) - 10, canvas.height - (nb[3] - nb[1]) - 6),
+                ai_note,
+                font=font_h2,
+                fill=(226, 232, 240),
+            )
+
             grid_frames.append(np.asarray(canvas))
 
     encode_mp4_and_gif(

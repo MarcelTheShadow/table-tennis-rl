@@ -292,6 +292,16 @@ def generate_architecture_diagram(out_path: str) -> None:
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     plt.tight_layout(pad=0.3)
+    fig.text(
+        0.015,
+        0.015,
+        "Grafik mit KI generiert (inhaltlich validiert)",
+        ha="left",
+        va="bottom",
+        color="#94a3b8",
+        fontsize=8.0,
+        style="italic",
+    )
     fig.savefig(out_path, facecolor=fig.get_facecolor())
     plt.close(fig)
     print(f"Gespeichert: {out_path}")
@@ -391,7 +401,17 @@ def generate_training4_sequence(out_path: str) -> None:
         ax.set_title(label, color=TEXT_COLOR, fontsize=9.8, fontweight="bold", pad=8)
 
     plt.subplots_adjust(
-        left=0.02, right=0.98, top=0.88, bottom=0.03, wspace=0.05, hspace=0.19
+        left=0.02, right=0.98, top=0.88, bottom=0.06, wspace=0.05, hspace=0.19
+    )
+    fig.text(
+        0.99,
+        0.012,
+        "Echte Simulation · Darstellungsskript KI-generiert (validiert)",
+        ha="right",
+        va="bottom",
+        color="#94a3b8",
+        fontsize=8.0,
+        style="italic",
     )
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, facecolor=fig.get_facecolor())

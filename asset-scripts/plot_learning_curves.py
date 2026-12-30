@@ -247,7 +247,17 @@ def main() -> None:
         text.set_color("#e2e8f0")
 
     os.makedirs("assets", exist_ok=True)
-    plt.tight_layout()
+    plt.tight_layout(rect=(0.0, 0.03, 1.0, 1.0))
+    fig.text(
+        0.99,
+        0.012,
+        "Echte Simulation · Darstellungsskript KI-generiert (validiert)",
+        ha="right",
+        va="bottom",
+        color="#94a3b8",
+        fontsize=8.0,
+        style="italic",
+    )
     out_path = "assets/training_comparison_chart.png"
     fig.savefig(out_path, facecolor=fig.get_facecolor())
     plt.close(fig)
