@@ -13,6 +13,7 @@ Entspricht den formalen Vorgaben:
 - KI-Hinweis inhaltlich und sprachlich identisch zur README.md
 """
 
+import re
 from pathlib import Path
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
@@ -492,8 +493,20 @@ def add_body(doc: Document, text: str, space_after: float = 16.5):
     p.paragraph_format.line_spacing = 1.5
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(space_after)
-    r = p.add_run(text)
-    set_run_font(r, size_pt=11.0)
+    for token in re.split(r"(_\{[^}]+\}|\^\{[^}]+\})", text):
+        if not token:
+            continue
+        if token.startswith("_{") and token.endswith("}"):
+            r = p.add_run(token[2:-1])
+            set_run_font(r, size_pt=11.0)
+            r.font.subscript = True
+        elif token.startswith("^{") and token.endswith("}"):
+            r = p.add_run(token[2:-1])
+            set_run_font(r, size_pt=11.0)
+            r.font.superscript = True
+        else:
+            r = p.add_run(token)
+            set_run_font(r, size_pt=11.0)
     return p
 
 
@@ -1001,10 +1014,34 @@ def build_document() -> None:
     )
     add_body(
         doc,
-        "Der Schläger besteht aus vier eigenständigen Kollisionsgeometrien mit einer Gesamtmasse von 179 g: einem ovalen Holzblatt (6 mm dick, 65 g), dem roten und dem schwarzen Belag (jeweils 2 mm dick und 46 g schwer) sowie dem Holzgriff (100 mm lang, 22 g). Ein zweistufiger PD-Regler steuert den frei beweglichen Schläger über externe Kräfte und Drehmomente:",
+        "Der Schläger besteht aus vier eigenständigen Kollisionsgeometrien mit einer Gesamtmasse von 179 g: einem ovalen Holzblatt (6 mm dick, 65 g), dem roten und dem schwarzen Belag (jeweils 2 mm dick und 46 g schwer) sowie dem Holzgriff (22 g). Ein zweistufiger PD-Regler steuert den frei beweglichen Schläger über externe Kräfte und Drehmomente.",
+    )
+    add_body(
+        doc,
+        "Hinweis zur Nachvollziehbarkeit: Die nachfolgende Ausgestaltung der Rotationsphysik und des PD-Reglers – einschließlich sämtlicher Verstärkungsfaktoren (k_{p}, k_{v}, k_{θ}, k_{ω}) sowie der Maximalgrenzen für Geschwindigkeit, Winkelgeschwindigkeit, Kraft und Drehmoment – wurde empirisch KI-unterstützt gewählt und im Quellcode ausführlich Zeile für Zeile dokumentiert. Alle Schritte wurden bestmöglich verstanden und nachvollzogen; ein vertieftes fachliches Wissen über Quaternionen und die Auslegung von Reglersystemen für eine abschließende kritische Einordnung fehlt jedoch (siehe Kapitel 6).",
     )
 
-    # Gleichung (2-1): Kraftgesetz des PD-Reglers
+    # Gleichung (2-1): Wunschgeschwindigkeit des PD-Reglers
+    add_omml_equation(
+        doc,
+        "<m:sSub><m:e><m:r><m:t>v</m:t></m:r></m:e><m:sub><m:r><m:t>ziel</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> = </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>v</m:t></m:r></m:e><m:sub><m:r><m:t>target</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> + </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>k</m:t></m:r></m:e><m:sub><m:r><m:t>p</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> · (</m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>ziel</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> − </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>ist</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t>)</m:t></m:r>",
+        "2-1",
+    )
+    add_body(
+        doc,
+        "In Gleichung (2-1) ist zwischen zwei Geschwindigkeiten zu unterscheiden: v_{target} ist die optional direkt vom Agenten vorgegebene Zielgeschwindigkeit (in Training 4 abgeschaltet, also stets Null), während v_{ziel} die erst vom PD-Regler berechnete Wunschgeschwindigkeit ist, mit der sich der Schläger tatsächlich auf die Zielposition p_{ziel} zubewegen soll. Sie setzt sich aus v_{target} und der Positionsabweichung zwischen p_{ziel} und der aktuellen Schlägerposition p_{ist} zusammen, gewichtet mit dem Faktor k_{p} (4,0). Der Betrag von v_{ziel} wird dabei auf höchstens 8,0 m/s begrenzt. Darauf aufbauend bestimmt Gleichung (2-2) die anzuwendende Kraft F:",
+    )
+
+    # Gleichung (2-2): Kraftgesetz des PD-Reglers
     add_omml_equation(
         doc,
         "<m:r><m:t>F</m:t></m:r><m:r><m:t> = </m:t></m:r>"
@@ -1018,14 +1055,18 @@ def build_document() -> None:
         "<m:sSub><m:e><m:r><m:t>v</m:t></m:r></m:e><m:sub><m:r><m:t>ist</m:t></m:r></m:sub></m:sSub>"
         "<m:r><m:t>) − </m:t></m:r><m:r><m:t>g</m:t></m:r>"
         "</m:e></m:d>",
-        "2-1",
+        "2-2",
     )
     add_body(
         doc,
-        "In Gleichung (2-1) bezeichnet mₚ die Schlägermasse, kᵥ den Verstärkungsfaktor (45,0), v_ziel die aus der Positionsdifferenz abgeleitete Wunschgeschwindigkeit (maximal 8,0 m/s), v_ist die aktuelle Geschwindigkeit des Schlägers und g die Erdbeschleunigung zur Gravitationskompensation. Der Wert 45,0 besitzt dabei keine tiefe physikalische Herleitung, sondern wurde empirisch (KI-unterstützt) so gewählt, dass der Schläger schnell und stabil auf Geschwindigkeitsänderungen reagiert. Die resultierende Kraft F wird auf höchstens 20,0 N begrenzt. Bei der Rotationsregelung berechnet Gleichung (2-2) zunächst das Fehler-Quaternion:",
+        "In Gleichung (2-2) bezeichnet m_{p} die Schlägermasse, k_{v} den Verstärkungsfaktor (45,0), v_{ist} die aktuelle Geschwindigkeit des Schlägers und g die Erdbeschleunigung zur Gravitationskompensation. Die resultierende Kraft F wird auf höchstens 20,0 N begrenzt.",
+    )
+    add_body(
+        doc,
+        "Für die Drehung des Schlägers gelten zwei zu Geschwindigkeit und Kraft analoge Größen: Die Winkelgeschwindigkeit ω gibt an, wie schnell und um welche Achse sich der Schläger dreht (Einheit rad/s). Das Drehmoment τ ist das Dreh-Gegenstück zur Kraft und beschreibt, wie stark der Schläger in eine Drehbewegung versetzt oder abgebremst wird (Einheit Nm). Als Erstes berechnet der Rotationsregler gemäß Gleichung (2-3) das Fehler-Quaternion:",
     )
 
-    # Gleichung (2-2): Quaternion-Orientierungsfehler
+    # Gleichung (2-3): Quaternion-Orientierungsfehler
     add_omml_equation(
         doc,
         "<m:sSub><m:e><m:r><m:t>q</m:t></m:r></m:e><m:sub><m:r><m:t>err</m:t></m:r></m:sub></m:sSub>"
@@ -1033,11 +1074,45 @@ def build_document() -> None:
         "<m:sSub><m:e><m:r><m:t>q</m:t></m:r></m:e><m:sub><m:r><m:t>ziel</m:t></m:r></m:sub></m:sSub>"
         "<m:r><m:t> ⊗ </m:t></m:r>"
         "<m:sSubSup><m:e><m:r><m:t>q</m:t></m:r></m:e><m:sub><m:r><m:t>ist</m:t></m:r></m:sub><m:sup><m:r><m:t>−1</m:t></m:r></m:sup></m:sSubSup>",
-        "2-2",
+        "2-3",
     )
     add_body(
         doc,
-        "Dabei beschreibt q_err die nötige Drehung von der aktuellen Schlägerorientierung q_ist hin zur Zielorientierung q_ziel. Der Regler in mujoco_simulation.py wählt daraus den kürzesten Drehweg, bestimmt die zugehörige Drehachse samt Winkel und setzt diesen Fehler in ein auf 0,5 Nm begrenztes Drehmoment um.",
+        "In Gleichung (2-3) bezeichnet ⊗ das Hamilton-Produkt (die Quaternionen-Multiplikation), mit dem zwei dreidimensionale Drehungen zu einer Gesamtdrehung verknüpft werden. Das inverse Quaternion q_{ist}^{−1} entspricht der Umkehrdrehung der aktuellen Schlägerorientierung; kombiniert mit der Zielorientierung q_{ziel} ergibt sich die Differenzdrehung q_{err}, die den Schläger von der Ist- in die Zielausrichtung dreht.",
+    )
+    add_body(
+        doc,
+        "Ein Quaternion speichert eine Drehung als vier Zahlen: einen Skalarteil w und einen dreidimensionalen Vektoranteil v. Ist w negativ, werden alle vier Komponenten negiert – das stellt dieselbe Endausrichtung dar, wählt aber den kürzeren Drehweg (etwa 90° links statt 270° rechts). Anschließend liefert v die Drehachse und w den zugehörigen Drehwinkel; beides zusammen ergibt den dreidimensionalen Rotationsvektor e_{rot}. Analog zur Positionsregelung berechnen Gleichung (2-4) und Gleichung (2-5) daraus zweistufig das Drehmoment:",
+    )
+
+    # Gleichung (2-4): Wunsch-Winkelgeschwindigkeit
+    add_omml_equation(
+        doc,
+        "<m:sSub><m:e><m:r><m:t>ω</m:t></m:r></m:e><m:sub><m:r><m:t>ziel</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> = </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>ω</m:t></m:r></m:e><m:sub><m:r><m:t>target</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> + </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>k</m:t></m:r></m:e><m:sub><m:r><m:t>θ</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> · </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>e</m:t></m:r></m:e><m:sub><m:r><m:t>rot</m:t></m:r></m:sub></m:sSub>",
+        "2-4",
+    )
+
+    # Gleichung (2-5): Drehmoment des Rotationsreglers
+    add_omml_equation(
+        doc,
+        "<m:r><m:t>τ = </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>k</m:t></m:r></m:e><m:sub><m:r><m:t>ω</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> · (</m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>ω</m:t></m:r></m:e><m:sub><m:r><m:t>ziel</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t> − </m:t></m:r>"
+        "<m:sSub><m:e><m:r><m:t>ω</m:t></m:r></m:e><m:sub><m:r><m:t>ist</m:t></m:r></m:sub></m:sSub>"
+        "<m:r><m:t>)</m:t></m:r>",
+        "2-5",
+    )
+    add_body(
+        doc,
+        "In Gleichung (2-4) ist wie bei der Bewegung zwischen zwei Winkelgeschwindigkeiten zu unterscheiden: ω_{target} ist die optional direkt vom Agenten vorgegebene Ziel-Winkelgeschwindigkeit (in Training 4 abgeschaltet, also stets Null), während ω_{ziel} die erst vom PD-Regler berechnete Wunsch-Winkelgeschwindigkeit ist, mit der sich der Schläger tatsächlich in Richtung der Zielorientierung drehen soll. Sie ergibt sich aus ω_{target} und dem Orientierungsfehler e_{rot}, gewichtet mit dem Verstärkungsfaktor k_{θ} (4,0), und wird im Betrag auf höchstens 20,0 rad/s begrenzt. Gleichung (2-5) wandelt die Differenz zur aktuellen Winkelgeschwindigkeit ω_{ist} über den Faktor k_{ω} (0,05) in das Drehmoment τ um, das auf höchstens 0,5 Nm begrenzt ist. Die Reglerformel selbst berücksichtigt dabei bewusst nicht die unterschiedliche Trägheit des Schlägers in verschiedene Drehrichtungen (ein flacher Schläger lässt sich um die Griffachse deutlich leichter drehen als quer dazu); erst die Physik-Engine in MuJoCo wendet das berechnete Drehmoment τ anschließend auf die reale Massenverteilung des Schlägers an.",
     )
 
     add_h2(doc, "2.4 Observations-, Aktions- und Belohnungsdesign")
@@ -1133,10 +1208,10 @@ def build_document() -> None:
 
     add_body(
         doc,
-        "Wie Tabelle 2-3 zeigt, verwendet die finale Konfiguration eine 19-dimensionale Observation sowie einen siebendimensionalen Aktionsraum. Die vom Gymnasium Environment berechnete Belohnungsfunktion wurde bewusst schlank gehalten, damit der Agent das eigentliche Spielziel ohne unerwünschte Nebeneffekte verfolgt. Ab Training 3 wurden sämtliche Grundbelohnungen gegenüber den ersten beiden Stufen durch zehn geteilt, um eine ruhigere Wertskala für Soft Actor-Critic (SAC) zu erreichen. Der Geschwindigkeits- und Spin-Bonus beim Treffer der gegnerischen Hälfte berechnet sich gemäß Gleichung (2-3), die Annäherungs-Strafe vor dem ersten Ballkontakt gemäß Gleichung (2-4):",
+        "Wie Tabelle 2-3 zeigt, verwendet die finale Konfiguration eine 19-dimensionale Observation sowie einen siebendimensionalen Aktionsraum. Die vom Gymnasium Environment berechnete Belohnungsfunktion wurde bewusst schlank gehalten, damit der Agent das eigentliche Spielziel ohne unerwünschte Nebeneffekte verfolgt. Ab Training 3 wurden sämtliche Grundbelohnungen gegenüber den ersten beiden Stufen durch zehn geteilt, um eine ruhigere Wertskala für Soft Actor-Critic (SAC) zu erreichen. Der Geschwindigkeits- und Spin-Bonus beim Treffer der gegnerischen Hälfte berechnet sich gemäß Gleichung (2-6), die Annäherungs-Strafe vor dem ersten Ballkontakt gemäß Gleichung (2-7):",
     )
 
-    # Gleichung (2-3): Echter Bruchstrich für Speed- und Spin-Bonus
+    # Gleichung (2-6): Echter Bruchstrich für Speed- und Spin-Bonus
     add_omml_equation(
         doc,
         "<m:sSub><m:e><m:r><m:t>r</m:t></m:r></m:e><m:sub><m:r><m:t>bonus</m:t></m:r></m:sub></m:sSub>"
@@ -1144,10 +1219,10 @@ def build_document() -> None:
         "<m:f><m:num><m:r><m:t>‖</m:t></m:r><m:sSub><m:e><m:r><m:t>v</m:t></m:r></m:e><m:sub><m:r><m:t>Ball</m:t></m:r></m:sub></m:sSub><m:r><m:t>‖</m:t></m:r></m:num><m:den><m:r><m:t>15</m:t></m:r></m:den></m:f>"
         "<m:r><m:t> + </m:t></m:r>"
         "<m:f><m:num><m:r><m:t>‖</m:t></m:r><m:sSub><m:e><m:r><m:t>ω</m:t></m:r></m:e><m:sub><m:r><m:t>Ball</m:t></m:r></m:sub></m:sSub><m:r><m:t>‖</m:t></m:r></m:num><m:den><m:r><m:t>250</m:t></m:r></m:den></m:f>",
-        "2-3",
+        "2-6",
     )
 
-    # Gleichung (2-4): Echter Bruchstrich für Annäherungs-Shaping
+    # Gleichung (2-7): Echter Bruchstrich für Annäherungs-Shaping
     add_omml_equation(
         doc,
         "<m:sSub><m:e><m:r><m:t>r</m:t></m:r></m:e><m:sub><m:r><m:t>dist</m:t></m:r></m:sub></m:sSub>"
@@ -1155,12 +1230,12 @@ def build_document() -> None:
         "<m:f><m:num><m:r><m:t>d</m:t></m:r></m:num><m:den><m:r><m:t>30 · 10</m:t></m:r></m:den></m:f>"
         "<m:r><m:t> = − </m:t></m:r>"
         "<m:f><m:num><m:r><m:t>d</m:t></m:r></m:num><m:den><m:r><m:t>300</m:t></m:r></m:den></m:f>",
-        "2-4",
+        "2-7",
     )
 
     add_body(
         doc,
-        "In Gleichung (2-3) normiert die Division den Betrag der Ballgeschwindigkeit ‖v_Ball‖ (durch 15 m/s) beziehungsweise der Winkelgeschwindigkeit ‖ω_Ball‖ (durch 250 rad/s) auf realistische Maximalwerte aus Tests – die Belohnung selbst wird dabei nicht geclippt. In der Observation hingegen ist jeweils genau das Doppelte als Obergrenze hinterlegt (30 m/s beziehungsweise 500 rad/s), um Puffer für besonders harte Abpraller zu lassen; Werte darüber werden per np.clip auf [−1, 1] begrenzt. In Gleichung (2-4) steht d für den euklidischen Abstand zwischen Ball und Schläger; die Division durch 30 entspricht der Aktionsfrequenz in Hertz (Zeitnormierung pro Sekunde), und der zusätzliche Faktor 10 reduziert die gesamte Strafe auf die abgeschwächte Reward-Skala von Training 4.",
+        "In Gleichung (2-6) normiert die Division den Betrag der Ballgeschwindigkeit ‖v_{Ball}‖ (durch 15 m/s) beziehungsweise der Winkelgeschwindigkeit ‖ω_{Ball}‖ (durch 250 rad/s) auf realistische Maximalwerte aus Tests – die Belohnung selbst wird dabei nicht geclippt. In der Observation hingegen ist jeweils genau das Doppelte als Obergrenze hinterlegt (30 m/s beziehungsweise 500 rad/s), um Puffer für besonders harte Abpraller zu lassen; Werte darüber werden per np.clip auf [−1, 1] begrenzt. In Gleichung (2-7) steht d für den euklidischen Abstand zwischen Ball und Schläger; die Division durch 30 entspricht der Aktionsfrequenz in Hertz (Zeitnormierung pro Sekunde), und der zusätzliche Faktor 10 reduziert die gesamte Strafe auf die abgeschwächte Reward-Skala von Training 4.",
     )
 
     add_styled_table(
@@ -1175,7 +1250,7 @@ def build_document() -> None:
             ],
             [
                 "Geschwindigkeits- / Spin-Bonus",
-                "Gleichung (2-3)",
+                "Gleichung (2-6)",
                 "Episodenende",
                 "Anreiz für dynamische Schläge mit Rotation.",
             ],
@@ -1187,7 +1262,7 @@ def build_document() -> None:
             ],
             [
                 "Annäherung vor erstem Kontakt",
-                "Gleichung (2-4)",
+                "Gleichung (2-7)",
                 "Pro Step",
                 "Dichtes Shaping zum Finden des Balls im Raum.",
             ],
