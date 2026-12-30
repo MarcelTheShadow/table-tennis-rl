@@ -766,18 +766,17 @@ def add_end_directories(doc: Document) -> None:
         color=MUTED_COLOR,
     )
 
-    add_h1(doc, "Abkürzungsverzeichnis", page_break_before=True)
+    add_h1(doc, "Abkürzungs- und Symbolverzeichnis", page_break_before=True)
     add_styled_table(
         doc,
         ["Abkürzung", "Bedeutung"],
         [
             ["3D", "Dreidimensional"],
             ["CPU", "Central Processing Unit (Hauptprozessor)"],
-            ["DoF", "Degrees of Freedom (Freiheitsgrade)"],
+            ["Dim.", "Dimension(en)"],
             ["FPS", "Frames per Second (Bilder pro Sekunde)"],
             ["ITTF", "International Table Tennis Federation (Tischtennis-Weltverband)"],
             ["KI", "Künstliche Intelligenz"],
-            ["LLM", "Large Language Model (großes Sprachmodell)"],
             ["Mio.", "Millionen"],
             [
                 "MLP",
@@ -786,15 +785,17 @@ def add_end_directories(doc: Document) -> None:
             ["Obs", "Observation (Beobachtung des Umgebungszustands)"],
             ["PD-Regler", "Proportional-Differential-Regler"],
             ["PPO", "Proximal Policy Optimization (On-Policy-Algorithmus)"],
-            ["Quat.", "Quaternion (vierdimensionale Darstellung einer Rotation)"],
             ["RL", "Reinforcement Learning (bestärkendes Lernen)"],
             ["SAC", "Soft Actor-Critic (Off-Policy-Algorithmus)"],
-            ["SB3", "Stable-Baselines3 (Python-Bibliothek für Reinforcement Learning)"],
-            ["Vel. / ω", "Velocity (lineare Geschwindigkeit) / Winkelgeschwindigkeit"],
             [
                 "XML",
                 "Extensible Markup Language (Auszeichnungssprache der MuJoCo-Szene)",
             ],
+            ["τ", "Drehmoment"],
+            ["ω", "Winkelgeschwindigkeit"],
+            ["q⁻¹", "Inverses Quaternion (Umkehrdrehung)"],
+            ["⊗", "Hamilton-Produkt (Quaternionen-Multiplikation)"],
+            ["‖·‖", "Euklidische Norm (Betrag / Länge eines Vektors)"],
         ],
         [3.2, 11.8],
         font_size=9.2,
