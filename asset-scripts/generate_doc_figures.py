@@ -6,7 +6,7 @@ Als Teil der Dokumentation vollständig mit KI generiert und hinsichtlich der Si
    im selben dunklen Farbschema wie assets/scene_overview.png und assets/training_comparison_chart.png.
 
 2. docs/figures/training4_sequence.png
-   4-Frame-Bildsequenz (Filmstreifen) einer regulären Episode (env.reset(seed=0)) des finalen
+   4-Frame-Bildsequenz (Filmstreifen) einer regulären Episode (env.reset(seed=12)) des finalen
    SAC-Agenten (checkpoints/training-4/train_1065000_steps.zip).
 """
 
@@ -384,7 +384,7 @@ def generate_training4_sequence(out_path: str) -> None:
     fig, axes = plt.subplots(2, 2, figsize=(12.4, 7.6), dpi=180)
     fig.patch.set_facecolor(BG_COLOR)
     fig.suptitle(
-        "Bewegungssequenz des finalen SAC-Agenten (Training 4 · train_1065000_steps · Seed 0)",
+        "Bewegungssequenz des finalen SAC-Agenten (Training 4 · train_1065000_steps · Seed 12)",
         color=TEXT_COLOR,
         fontsize=13.5,
         fontweight="bold",

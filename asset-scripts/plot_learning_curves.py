@@ -3,7 +3,7 @@ Als Teil der Dokumentation vollständig mit KI generiert und hinsichtlich der Si
 
 Lädt für Training 2 (`511f862`) und Training 3 (`8f5c7a9`) die exakte historische
 `TableTennisEnv`-Klasse aus Git und für Training 4 die aktuelle `TableTennisEnv`-Klasse.
-Alle Werte werden deterministisch auf denselben 30 festen Zufalls-Seeds (`env.reset(seed=...)`)
+Alle Werte werden deterministisch auf denselben 30 festen Test-Seeds (`env.reset(seed=...)`)
 gemessen – es werden keine hartcodierten Zahlen geplottet.
 """
 
@@ -162,7 +162,7 @@ def main() -> None:
         markersize=6.0,
         linewidth=2.8,
         color="#34d399",
-        label="Training 4 · SAC (7D: Position + Quaternion, 6 CPU-Kerne)",
+        label="Training 4 · SAC (7D: Position + Rotation, 6 CPU-Kerne)",
     )
 
     t4_dict = dict(curves["t4"])

@@ -91,7 +91,7 @@ Die Entwicklung des Agenten erfolgte in vier aufeinander aufbauenden Experimente
 * **Anpassungen:** Beibehaltung von `SAC`, `SubprocVecEnv(6)` und der erweiterten Reward-Struktur (inkl. Speed-/Spin-Bonus und Netzübertritt-Strafe), aber **Fokussierung des Aktionsraums auf `7D`**: 3D-Zielposition + 4D-Rotations-Quaternion (ohne redundante Ziel- und Winkelgeschwindigkeiten). In der `19D`-Observation blieben Position und Geschwindigkeit von Ball und Schläger sowie Schläger-Rotation und Ball-Spin erhalten.
 * **Ergebnisse:**
   * **Hohe Sample-Effizienz:** Bereits nach **`450.000` Steps** erreicht SAC **`90 %`** Trefferquote (~6× weniger Steps als PPO in Training 2).
-  * **Perfekte Zuverlässigkeit & hohes Tempo:** Der beste Checkpoint **`train_1065000_steps.zip`** erzielt auf `100` festen Zufalls-Seeds **`100 / 100` gültige Treffer (`100 %`)** bei **`0` Doppeltreffern** und **`0` Grifftreffern**, einer mittleren Aufprallgeschwindigkeit von **`11,86 m/s`** und **`102,4 rad/s`** Ballrotation (ebenfalls `100 %` erreicht `train_1485000_steps.zip`).
+  * **Perfekte Zuverlässigkeit & hohes Tempo:** Der beste Checkpoint **`train_1065000_steps.zip`** erzielt auf `100` festen Test-Seeds **`100 / 100` gültige Treffer (`100 %`)** bei **`0` Doppeltreffern** und **`0` Grifftreffern**, einer mittleren Aufprallgeschwindigkeit von **`11,86 m/s`** und **`102,4 rad/s`** Ballrotation (ebenfalls `100 %` erreicht `train_1485000_steps.zip`).
   * Der Agent nutzt aktiv die Schlägerneigung und bleibt nach dem Schlag sauber auf seiner eigenen Tischseite.
 
 ---
@@ -115,7 +115,7 @@ table-tennis-rl/
 │   │       └── table_tennis.py             # Gymnasium-Environment (Spaces, Normierung, Reset, Step, Reward)
 │   └── agents/
 │       ├── sample.py                       # Zufällige Aktionen testen / Video-Export prüfen
-│       ├── ppo/                            # PPO-Training, Checkpoint-Vergleich & Live-Evaluation
+│       ├── ppo/                            # PPO-Training, Checkpoint-Vergleich & Evaluation
 │       └── sac/                            # Mehrkern-SAC-Training (inkl. Replay-Buffer-Resume) & Evaluation
 └── pyproject.toml                          # Paketdefinition & Abhängigkeiten (Hatchling)
 ```
@@ -136,7 +136,7 @@ pip install -e .
 
 > **Wichtig zum Laden der Trainingsstufen:** Da sich Observations-, Aktions- und Reward-Räume zwischen den Stufen geändert haben, muss zum Auswerten oder Ansehen von `training-1` bis `training-3` vorher auf den zugehörigen Git-Commit gewechselt werden (`git checkout 2d28400` für Training 1, `511f862` für Training 2, `8f5c7a9` für Training 3; Training 4 läuft direkt auf dem aktuellen Stand `main`). Für das Rendering muss im betreffenden Skript zusätzlich eventuell der Checkpoint-Pfad angepasst werden. Außerdem ist **nicht immer der letzte Checkpoint der beste**: Die besten Modelle sind `train_260000_steps` für Training 1, `train_2750000_steps` für Training 2 und `train_1065000_steps` für Training 4.
 
-Quantitative Auswertung über `100` Episoden (der gewünschte Checkpoint-Pfad kann oben in der jeweiligen Datei angepasst werden; `evaluate-specific-checkpoint.py` für SAC gibt zusätzlich Griff-/Doppeltreffer, Ø Ballgeschwindigkeit und Ø Spin auf `100` festen Zufalls-Seeds aus):
+Quantitative Auswertung über `100` Episoden (der gewünschte Checkpoint-Pfad kann oben in der jeweiligen Datei angepasst werden; `evaluate-specific-checkpoint.py` für SAC gibt zusätzlich Griff-/Doppeltreffer, Ø Ballgeschwindigkeit und Ø Spin auf `100` festen Test-Seeds aus):
 
 ```bash
 # SAC (training-4 auf main, bester Checkpoint: train_1065000_steps)
@@ -181,7 +181,7 @@ Zunächst die optionalen Dokumentations-Abhängigkeiten installieren (`pip insta
 ```bash
 python3 asset-scripts/record_showcase.py          # Hero-Showcase (Training 4, inkl. Reward-Assert gegen render_mode=None)
 python3 asset-scripts/record_progression_2x2.py   # 2x2-Vergleich über Training 1–4 aus den Original-Commits
-python3 asset-scripts/plot_learning_curves.py     # Live-Evaluation & Lernkurven-Plot auf 30 festen Seeds
+python3 asset-scripts/plot_learning_curves.py     # Evaluation & Lernkurven-Plot auf 30 festen Test-Seeds
 python3 asset-scripts/render_scene_overview.py    # Zweigeteilte MuJoCo-Szenen- und Schläger-Übersicht
 python3 asset-scripts/generate_doc_figures.py     # Architektur-Diagramm & 4-Frame-Sequenz (docs/figures/)
 python3 asset-scripts/build_documentation.py      # Word-Projektdokumentation (docs/Projektdokumentation_Table_Tennis_RL.docx)

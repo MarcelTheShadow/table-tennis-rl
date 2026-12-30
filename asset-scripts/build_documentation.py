@@ -42,7 +42,7 @@ OUTPUT_PATH = Path("docs/Projektdokumentation_Table_Tennis_RL.docx")
 M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
-# Live-Evaluationswerte (100 feste Seeds)
+# Evaluationswerte (100 feste Test-Seeds)
 EVAL_T4_1065 = {
     "success": "100 / 100 (100 %)",
     "paddle_hits": "100 / 100",
@@ -585,7 +585,9 @@ def add_styled_table(
         cell.width = Cm(width_cm)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         set_cell_shading(cell, ACCENT_HEX)
-        set_cell_margins(cell, top=cell_pad_v + 15, bottom=cell_pad_v + 15, left=80, right=80)
+        set_cell_margins(
+            cell, top=cell_pad_v + 15, bottom=cell_pad_v + 15, left=80, right=80
+        )
         p = cell.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
         p.paragraph_format.line_spacing = 1.1
@@ -850,7 +852,7 @@ def build_document() -> None:
     add_rich_bullet(
         doc,
         "Reproduzierbarkeit und Beobachtbarkeit: ",
-        "Deterministische Auswertbarkeit auf festen Zufalls-Seeds, Speicherung von Checkpoints inklusive Replay Buffer sowie ein vom Training entkoppeltes Rendering für Live-Viewer und Offscreen-Videos.",
+        "Deterministische Auswertbarkeit auf festen Test-Seeds, Speicherung von Checkpoints inklusive Replay Buffer sowie ein vom Training entkoppeltes Rendering für Live-Viewer und Offscreen-Videos.",
     )
 
     add_h2(doc, "1.3 Abgrenzung zum Vorversuch")
@@ -1450,11 +1452,11 @@ def build_document() -> None:
         "assets/training_comparison_chart.png",
         14.8,
         "3-1",
-        "Deterministischer Lernkurven-Vergleich auf 30 festen Zufalls-Seeds (live gemessen aus den Checkpoints).",
+        "Deterministischer Lernkurven-Vergleich auf 30 festen Test-Seeds (direkt aus den Checkpoints ausgewertet).",
     )
     add_body(
         doc,
-        "Die zentrale Hypothese aus Training 3 war die Überforderung der Exploration durch dreizehn Aktionsdimensionen – insbesondere die bei einer Aktionsfrequenz von 30 Hz redundanten Ziel- und Winkelgeschwindigkeiten. Daher wurde der Aktionsraum auf sieben Dimensionen (Zielposition und Quaternion) reduziert und die Schläger-Winkelgeschwindigkeit aus der Observation entfernt. Wie Abbildung 3-1 verdeutlicht, erreichte SAC bereits nach 450.000 Schritten eine Trefferquote von 90 % – rund sechsmal weniger Schritte als PPO in Training 2.",
+        "Die zentrale Erkenntnis aus Training 3 war, dass dreizehn Aktionsdimensionen die Exploration überfordern. Insbesondere die zusätzlichen Vorgaben für die lineare Zielgeschwindigkeit und die Ziel-Winkelgeschwindigkeit des Schlägers erschienen bei einer Aktionsfrequenz von 30 Hz redundant. Daher wurde der Aktionsraum auf sieben Dimensionen (Zielposition und Rotation) reduziert und die Schläger-Winkelgeschwindigkeit aus der Observation entfernt. Wie Abbildung 3-1 verdeutlicht, erreichte SAC bereits nach 450.000 Schritten eine Trefferquote von 90 % – rund sechsmal weniger Schritte als PPO in Training 2.",
     )
 
     add_h2(doc, "3.4 Abschließende Evaluation des finalen Modells")
@@ -1510,11 +1512,11 @@ def build_document() -> None:
         "docs/figures/training4_sequence.png",
         14.6,
         "3-2",
-        "Bewegungssequenz einer regulären Episode (Seed 0) des finalen SAC-Agenten (train_1065000_steps).",
+        "Bewegungssequenz einer regulären Episode (Seed 12) des finalen SAC-Agenten (train_1065000_steps).",
     )
     add_body(
         doc,
-        "Für eine belastbare Abschlussbewertung wurden die beiden besten Checkpoints aus Training 4 deterministisch über sac/evaluate-specific-checkpoint.py auf 100 festen Zufalls-Seeds ohne Auto-Reset ausgewertet. Tabelle 3-2 zeigt, dass beide Modelle eine fehlerfreie Trefferquote von 100 % ohne Doppel- oder Grifftreffer erreichen. Abbildung 3-2 illustriert exemplarisch den Ablauf einer einzelnen regulären Episode.",
+        "Für eine belastbare Abschlussbewertung wurden die beiden besten Checkpoints aus Training 4 deterministisch über sac/evaluate-specific-checkpoint.py auf 100 festen Test-Seeds ausgewertet. Tabelle 3-2 zeigt, dass beide Modelle eine fehlerfreie Trefferquote von 100 % ohne Doppel- oder Grifftreffer erreichen. Abbildung 3-2 illustriert exemplarisch den Ablauf einer einzelnen regulären Episode.",
     )
 
     # -----------------------------------------------------------------------
