@@ -830,7 +830,7 @@ def build_document() -> None:
     )
     add_body(
         doc,
-        "Ziel des Projekts „Table Tennis RL“ ist die Entwicklung einer physikalisch kalibrierten dreidimensionalen Tischtennissimulation auf Basis von MuJoCo und Gymnasium sowie das Training eines RL-Agenten mit Stable-Baselines3. Der Agent soll einen aus variablen Startpositionen fallenden beziehungsweise aufspringenden Ball regelkonform, zuverlässig und druckvoll über das Netz auf die gegnerische Tischhälfte schlagen.",
+        "Ziel des Projekts „Table Tennis RL“ ist die Entwicklung einer physikalisch kalibrierten dreidimensionalen Tischtennissimulation auf Basis von MuJoCo und Gymnasium sowie das Training eines RL-Agenten mit Stable-Baselines3. Der Agent soll einen aus variablen Startpositionen fallenden beziehungsweise aufspringenden Ball regelkonform, zuverlässig und druckvoll über das Netz auf die gegnerische Tischhälfte schlagen. Eine kompakte Übersicht, Installationsanleitungen sowie animierte Videos der trainierten Agenten finden sich ergänzend in der README.md des Projekt-Repositories.",
     )
 
     add_h2(doc, "1.2 Anforderungen an Simulation und Agent")

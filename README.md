@@ -2,125 +2,108 @@
 
 Reinforcement-Learning-Umgebung und Agenten-Training für Tischtennis in einer physikalisch kalibrierten **3D-MuJoCo-Simulation** auf Basis von **Gymnasium** und **Stable-Baselines3** (`PPO` & `SAC`).
 
+> **Hinweis:** Diese `README.md` bietet den kompakten Überblick inklusive Videos und Ausführungsbefehlen. Eine ausführlichere technische Ausarbeitung (mit Gleichungen, Tabellen und Hintergründen) befindet sich in der Word-Projektdokumentation `docs/Projektdokumentation_Table_Tennis_RL.docx` *(lokal erzeugbar über `asset-scripts/build_documentation.py`)*.
+
 ![SAC Training 4 Showcase](assets/hero_training4_showcase.gif)
 
-*Finaler SAC-Agent (`training-4`, Checkpoint `1.065.000` Steps) bei vier regulären Episoden (`env.reset(seed=0..3)`) über `TableTennisEnv(render_mode="video")` in `0,5×`-Zeitlupe ([asset-scripts/record_showcase.py](asset-scripts/record_showcase.py)) — [60-FPS-MP4-Video öffnen](assets/hero_training4_showcase.mp4).*
-
----
+*Finaler SAC-Agent (`training-4`, `1.065.000` Steps, `0,5×`-Zeitlupe, `seed=0..3` – auch als [MP4-Datei](assets/hero_training4_showcase.mp4) verfügbar).*
 
 ## Projektziel
 
-Ziel dieses Projekts ist es, einem autonomen Agenten in einer realistischen 3D-Physiksimulation beizubringen, einen Tischtennisball aus variablen Positionen **regelkonform, zuverlässig und druckvoll** über das Netz auf die gegnerische Tischhälfte zu schlagen:
+Ziel dieses Projekts ist die Entwicklung einer physikalisch kalibrierten 3D-Tischtennissimulation auf Basis von MuJoCo und Gymnasium sowie das Training eines autonomen Agenten mit Stable-Baselines3. Der Agent soll einen aus variablen Startpositionen fallenden beziehungsweise aufspringenden Ball **regelkonform, zuverlässig und druckvoll** über das Netz auf die gegnerische Tischhälfte schlagen:
 
-* **Physikalisch plausible Kontakt- und Flugdynamik:** Ein nach ITTF-Maßen modellierter Tischtennistisch inklusive Netz, 40-mm-Ball (`2,7 g`) und mehrschichtigem Schläger (`179 g`, Holzblatt, rote/schwarze Beläge und Holzgriff).
-* **Kontinuierliche 6-DoF-Schlägerführung:** Steuerung der Zielposition im 3D-Raum sowie der 3D-Orientierung über Einheits-Quaternionen.
-* **Regelkonformes Verhalten ohne „Reward Hacking“:** Genau ein erlaubter Schlägerblatt-Kontakt bei maximal einem Aufsprung auf der eigenen Hälfte – ohne Griff-Treffer, ohne Mehrfachkontakte (Nachführen/Jonglieren) und ohne Übergreifen über die gegnerische Tischhälfte.
+* **Physikalisch plausible Kontakt- und Flugdynamik:** Tisch nach ITTF-Maßen inklusive Netz, 40-mm-Ball (`2,7 g`) und mehrschichtigem Schläger (`179 g`) mit abgestimmtem Rücksprungverhalten.
+* **Kontinuierliche Schlägerführung (6 DoF):** Steuerung von Zielposition im Raum und Schlägerorientierung über Einheits-Quaternionen.
+* **Regelkonformes Verhalten ohne „Reward Hacking“:** Genau ein Kontakt mit dem Schlägerblatt bei höchstens einem Aufsprung auf der eigenen Hälfte – ohne Grifftreffer, Mehrfachkontakte oder Übergreifen über das Netz.
+* **Reproduzierbarkeit & Beobachtbarkeit:** Deterministische Auswertung auf festen Test-Seeds, Checkpoints inklusive Replay Buffer sowie vom Training entkoppeltes Rendering.
 
-> **Branch `ball-fallen-lassen`:** Auf dem separaten Branch `ball-fallen-lassen` befindet sich ein früher, minimalistischer `matplotlib`-Vorversuch (`BallDrop`), bei dem ein scheibenförmiger Agent in der Ebene (`MultiDiscrete`-Aktionen, `PPO` + `VecNormalize`) lediglich unter einen herabfallenden Punkt fahren musste. Dieser Prototyp diente ausschließlich zum ersten Kennenlernen von Gymnasium und Stable-Baselines3 vor der Entwicklung der eigentlichen 3D-MuJoCo-Umgebung `table-tennis-rl`.
-
----
+> **Vorversuch (`ball-fallen-lassen`):** Auf dem separaten Branch `ball-fallen-lassen` liegt ein minimalistischer 2D-Prototyp (`BallDrop`, `matplotlib`, `PPO` + `VecNormalize`), bei dem ein scheibenförmiger Agent lediglich unter einen herabfallenden Punkt fahren musste. Er diente ausschließlich zum Kennenlernen von Gymnasium und Stable-Baselines3 (inkl. Grundstruktur einer eigenen Umgebung und Normierung der Eingaben auf `[-1, 1]`).
 
 ## Technologien & Architektur
 
 | Komponente | Technologie | Rolle im Projekt |
 | :--- | :--- | :--- |
-| **Physik-Engine** | [MuJoCo](https://mujoco.org/) | 3D-Starrkörper- und Kontaktphysik mit `0,05 ms` Zeitschritt (`20 kHz`, Newton-Solver) für präzise Kollisionen des kleinen Balls |
-| **RL-Schnittstelle** | [Gymnasium](https://gymnasium.farama.org/) | Custom Environment `table_tennis_rl/TableTennis-v0` mit normierten `float32`-Observations- und Aktionsräumen (`[-1, 1]`) sowie `FlattenObservation` |
-| **RL-Algorithmen** | [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) | On-Policy-Baseline mit **PPO** sowie sample-effizientes Off-Policy-Training mit **SAC**, `SubprocVecEnv`-Mehrkern-Parallelisierung und Checkpoint-/Replay-Buffer-Persistenz |
-| **Numerik & Video** | NumPy & mediapy | Quaternionen-Mathematik, Vektornormierung und entkoppeltes Offscreen-Video-Rendering (`60 FPS`) |
+| **Physik-Engine** | [MuJoCo](https://mujoco.org/) | Dreidimensionale Starrkörper- und Kontaktphysik sowie integrierter Echtzeit-Viewer |
+| **RL-Schnittstelle** | [Gymnasium](https://gymnasium.farama.org/) | Standardisierte Schnittstelle (`table_tennis_rl/TableTennis-v0`) zwischen Agent und Simulationsumgebung |
+| **RL-Algorithmen** | [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) | Training und Evaluation der Agenten mit Proximal Policy Optimization (`PPO`) und Soft Actor-Critic (`SAC`) |
+| **Numerik** | NumPy | Vektor- und Quaternionen-Berechnungen sowie Normierung der Zustandsdaten |
+| **Video-Export** | mediapy | Speichern der gerenderten Einzelbilder als Videodatei (`60 FPS`) |
+| **Projektverwaltung** | Python 3.12 / Hatchling | Paketstruktur und Verwaltung der Projektabhängigkeiten (`pyproject.toml`) |
 
 ### Zusammenspiel von Agent, Gymnasium und MuJoCo
 
-```mermaid
-flowchart LR
-    Agent["RL-Agent (PPO / SAC)"] -->|"Action 30 Hz (normiert in [-1, 1])"| Env["TableTennisEnv (Gymnasium)"]
-    Env -->|"Ziel-Position (m) & Quaternion"| Sim["mujocoSimulation (PD-Regler)"]
-    Sim -->|"Kräfte (≤ 20 N) & Drehmomente (≤ 0,5 Nm)"| MJ["MuJoCo Physik (20 kHz Substeps)"]
-    MJ -->|"Ball-Kontakte & 3D-Zustände"| Env
-    Env -->|"Normierte Observation & Reward"| Agent
-```
+![Systemarchitektur und Regelkreis von Table Tennis RL](docs/figures/architecture_diagram.png)
 
-Pro `env.step()` (`30 Hz` Aktionsfrequenz) berechnet ein interner **PD-Regler** in `mujocoSimulation` über rund `667` MuJoCo-Substeps (`timestep = 0.00005 s`) kontinuierlich die nötigen Kräfte (inkl. Gravitationskompensation, begrenzt auf `20 N` bzw. `8 m/s`) und Drehmomente (über den Quaternion-Orientierungsfehler, begrenzt auf `0,5 Nm` bzw. `20 rad/s`). Das Rendering (`60 FPS` Video oder Echtzeit-Viewer `human`) läuft zeitlich entkoppelt von der Aktionsfrequenz und verursacht im reinen Trainingsbetrieb (`render_mode=None`) keinen merkbaren Overhead.
+In jedem Entscheidungsschritt (`30 Hz`) wählt der Agent auf Basis der aktuellen Observation eine normierte Aktion, die das Gymnasium Environment (`table_tennis.py`) als Zielposition und Zielrotation an `mujoco_simulation.py` übergibt. Ein dort implementierter **PD-Regler** (Proportional-Differential-Regler) berechnet daraus kontinuierlich Kräfte (begrenzt auf `20 N` / `8 m/s`) und Drehmomente (begrenzt auf `0,5 Nm` / `20 rad/s`): Der **Proportionalanteil** beschleunigt den Schläger abhängig vom Abstand zur Zielpose, während der **Differentialanteil** Überschwingen über die aktuelle Geschwindigkeit dämpft – statt ihn unphysikalisch zu teleportieren.
+
+Während eines einzigen Gymnasium-Entscheidungsschritts durchläuft MuJoCo rund `667` Physik-Teilschritte (`timestep = 0.00005 s`, `20 kHz` gegen Durchtunneln). Unabhängig davon löst der Newton-Solver (bis zu `50` Iterationen) innerhalb jedes Teilschritts die Kontaktbedingungen. Das optionale Rendering (`60 FPS` Video oder Echtzeit-Viewer) ist vollständig vom `30-Hz`-Takt entkoppelt.
+
+### Simulationsszene & Physikmodell
 
 ![MuJoCo Szenen- und Schläger-Übersicht](assets/scene_overview.png)
 
-* **Tisch & Netz:** Offizielle ITTF-Maße (`2,74 × 1,525 m` Spielfläche auf `0,76 m` Höhe, Netzhöhe `15,25 cm`).
-* **Kalibrierte Ballphysik:** Die Kontaktparameter (`solref`, `solimp`, `friction`) zwischen Ball und Platte ergeben im MuJoCo-Vakuum **`25,68 cm`** Rücksprung aus `30 cm` Fallhöhe. Mit zugeschaltetem Luftwiderstand ([asset-scripts/measure_ball_bounce.py](asset-scripts/measure_ball_bounce.py)) sinkt der Wert um rund `1,9 cm` auf **`23,8 cm`** – nah am offiziellen ITTF-Richtwert für Tischplatten (ca. `23 cm`, Toleranz `23–26 cm`). Luftwiderstand wurde im Training bewusst nicht isoliert ergänzt, da er ohne den gekoppelten Magnus-Effekt ein unvollständiges Flugverhalten erzeugen würde.
-* **Mehrschichtiger Schläger:** Besteht aus vier separaten Kollisionsgeometrien – Holzblatt (`6 mm`, Reibung `0.3`), beidseitigen Gummibelägen (je `2 mm`, hohe Reibung `0.9` für Spin-Übertragung) und Holzgriff (`100 mm`, eigene Kontaktklasse zur Bestrafung unsauberer Grifftreffer).
-
----
+* **Tisch, Netz & Ball:** Offizielle ITTF-Maße (`2,74 × 1,525 m` Spielfläche auf `0,76 m` Höhe, Netzhöhe `15,25 cm`) sowie ein 40-mm-Ball (`2,7 g`).
+* **Kalibrierte Ballphysik:** Das Kontaktpaar zwischen Ball und Platte ist sinnvoll abgestimmt: Im MuJoCo-Vakuum springt der Ball aus `30 cm` Fallhöhe auf **`25,68 cm`** zurück; mit zugeschaltetem Luftwiderstand ([asset-scripts/measure_ball_bounce.py](asset-scripts/measure_ball_bounce.py)) sinkt der Wert um rund `1,9 cm` auf **`23,8 cm`** und liegt damit nah am ITTF-Richtwert (`~23 cm`). Auf isolierten Luftwiderstand wurde im Training bewusst verzichtet, da er ohne den gekoppelten Magnus-Effekt ein unvollständiges Flugverhalten erzeugen würde.
+* **Mehrschichtiger Schläger:** Vier Kollisionsgeometrien (`179 g` gesamt) – Holzblatt, beidseitige Gummibeläge (hohe Reibung für Spin-Übertragung) und Holzgriff als eigene Kontaktklasse zur Bestrafung unsauberer Grifftreffer.
 
 ## Iterative Trainings-Schritte
 
-Die Entwicklung des Agenten erfolgte in vier aufeinander aufbauenden Experimenten (`checkpoints/training-1` bis `checkpoints/training-4`), bei denen nach jedem Lauf Schwachstellen analysiert und gezielt adressiert wurden.
+Die Entwicklung des Agenten erfolgte in vier aufeinander aufbauenden Experimenten (`checkpoints/training-1` bis `checkpoints/training-4`). Nach jedem Lauf wurden Schwachstellen in den jeweiligen `erkenntnisse.txt`-Dateien festgehalten und gezielt in der nächsten Iteration adressiert.
 
 ![2x2 Vergleich aller vier Trainingsstufen](assets/training_progression_2x2.gif)
 
-*Synchronisierter `2×2`-Vergleich aller vier Trainingsstufen (`0,5×`-Zeitlupe, `env.reset(seed=0..1)` direkt auf den historischen `TableTennisEnv`-Klassen aus Git via [asset-scripts/record_progression_2x2.py](asset-scripts/record_progression_2x2.py)) — [60-FPS-MP4-Video öffnen](assets/training_progression_2x2.mp4).*
+*`2×2`-Vergleich über Training 1–4 (`0,5×`-Zeitlupe, `seed=0..1` – auch als [MP4-Datei](assets/training_progression_2x2.mp4) verfügbar).*
 
 ![Lernkurven-Vergleich Training 2 vs. Training 3 vs. Training 4](assets/training_comparison_chart.png)
 
 ### Übersicht der vier Trainingsstufen
 
-| Stufe | Algorithmus & Setup | Startpositionen | Observation | Action | Trainingsumfang (Bester Checkpoint) | Ergebnis & Kernbeobachtung |
+| Stufe | Algorithmus | Startpose | Obs | Action | Umfang (bester Checkpoint) | Kernaussage |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Training 1** (`2d28400`) | `PPO` (1 CPU-Kern) | Statisch | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `300k` Steps *(best: `260k`)* | Zuverlässiger Rückschlag aus fester Startpose (Proof of Concept) |
-| **Training 2** (`511f862`) | `PPO` (1 CPU-Kern) | Zufällig | `12D` (Ball- & Schläger-Pos/Vel) | `3D` (Zielposition, fixe Rotation) | `3,04M` Steps *(best: `2,75M`)* | **> 90 %** Trefferquote, aber lange Trainingsdauer & starrer Schläger folgt Ball teils übers Netz |
-| **Training 3** (`8f5c7a9`) | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `22D` (voller Zustand inkl. Spin & Winkelgeschw.) | `13D` (Pos, Vel, Quat, Winkelgeschw.) | `480k` Steps *(abgebrochen)* | **0 %** Plattentreffer – gleichzeitiger Sprung auf 13 Aktionsdimensionen überfordert Exploration |
-| **Training 4** (`main`) | `SAC` (`SubprocVecEnv`, 6 Kerne) | Zufällig | `19D` (ohne Schläger-Winkelgeschw.) | `7D` (Zielposition + Quaternion) | `1,50M` Steps *(best: `1,065M`)* | **90 %** schon bei `450k` Steps, **100 %** (`100/100` Seeds) bei `1,065M` Steps mit Ø `11,9 m/s` |
+| **Training 1** | `PPO` (1 Kern) | Statisch | `12D` | `3D` | `300k` *(best: `260k`)* | Machbarkeitsnachweis aus fester Startpose |
+| **Training 2** | `PPO` (1 Kern) | Zufällig | `12D` | `3D` | `3,04M` *(best: `2,75M`)* | **> 90 %** Treffer, aber lange Dauer & Nachfolgen übers Netz |
+| **Training 3** | `SAC` (6 Kerne) | Zufällig | `22D` | `13D` | `480k` *(abgebrochen)* | **0 %** Treffer – `13D` überfordert Exploration |
+| **Training 4** | `SAC` (6 Kerne) | Zufällig | `19D` | `7D` | `1,50M` *(best: `1,065M`)* | **90 %** bei `450k`; **100 %** (`100/100` Test-Seeds) bei `1,065M` |
 
----
+### Training 1 – Statischer Start (`PPO`, `300k` Steps)
+Ball und Schläger starteten an festen Positionen bei senkrecht ausgerichtetem Schlägerblatt (`3D`-Action). Das Grundsystem funktionierte rasch, doch fehlten noch zufällige Startpositionen, eine Griffstrafe sowie eine scharfe Strafe für *jeden* weiteren Schlägerkontakt. Zudem erwies sich die Spielfeldgrenzen-Terminierung (`out_of_bounds`) als potenzieller Fehlanreiz gegen schnelle Schläge.
 
-### Training 1 – Proof of Concept mit statischem Start (`PPO`, `300k` Steps)
-* **Setup:** Feste Startposition für Ball `(0.5, 0.25, 1.5)` und Schläger `(1.5, 0.0, 0.9)` bei senkrecht fixiertem Schlägerblatt. Der Agent steuert ausschließlich die 3D-Zielposition (`3D`-Action).
-* **Reward:** `+100` für die gegnerische Platte, `+10` für den ersten Schlägerkontakt, `-10` bei zweitem Schlägerkontakt oder Verlassen der Raumgrenzen (`out_of_bounds`), sowie eine kleine Distanz-Strafe vor dem ersten Ballkontakt als Annäherungs-Shaping.
-* **Erkenntnisse:** Das Grundsystem aus PD-Regler, Kontaktphysik und Reward-Shaping funktioniert; der Agent lernt rasch, den Ball auf die andere Seite zu spielen. Für ein allgemeines Verhalten fehlten jedoch zufällige Startpositionen, eine Strafe für Treffer mit dem Holzgriff sowie ein Schutz gegen mehrfaches Nachschlagen (`> 2` Kontakte). Zudem erwies sich die `out_of_bounds`-Terminierung als potenzieller Fehlanreiz gegen schnelle Schläge.
+### Training 2 – Zufällige Startpositionen (`PPO`, `3,04M` Steps)
+Einführung zufälliger Startbereiche für Ball und Schläger, Aktivierung der Griffstrafe, Entfernung von `out_of_bounds` und Verschärfung der Strafe für jeden zusätzlichen Schlägerkontakt. Der Agent erreichte **über 90 % Trefferquote**, zeigte aber drei Grenzen: geringe Effizienz auf einem einzelnen Prozessorkern, begrenzte Schlaghärte/Rotation durch das starre Blatt sowie häufiges Nachfolgen über die Netzlinie.
 
-### Training 2 – Generalisierung auf zufällige Startpositionen (`PPO`, `3,04M` Steps)
-* **Anpassungen:** Zufällige Startbereiche für Ball (`x ∈ [0.3, 1.3]`, `y ∈ [-0.7, 0.7]`, `z ∈ [1.4, 2.5]`) und Schläger (`x ∈ [1.62, 1.85]`, `y ∈ [-0.6, 0.6]`, `z ∈ [1.15, 1.5]`), Aktivierung der Griff-Strafe (`-10`), Abschaffung von `out_of_bounds` und Verschärfung der Strafe für *jeden* weiteren Schlägerkontakt auf `-100`.
-* **Erkenntnisse:** Der PPO-Agent generalisiert erfolgreich und erreicht am Ende **über 90 % Trefferquote** auf zufälligen Spawns. Allerdings zeigten sich drei Grenzen:
-  1. **Geringe Sample-Effizienz & Laufzeit:** Auf einem einzelnen CPU-Kern benötigte PPO über `3 Millionen` Steps für eine hohe Trefferquote.
-  2. **Fehlende Schlägerrotation:** Mit starr senkrechtem Blatt sind Schlaghärte (`~7,5 m/s`) und Spin stark limitiert.
-  3. **Nachfolgen übers Netz:** Nach dem Schlag schwang der Schläger dem Ball häufig über die Netzlinie (`x < 0`) hinterher (im `2×2`-Vergleich oben rechts gut erkennbar).
+### Training 3 – Gescheiterter Vollausbau mit `SAC` (`480k` Steps, abgebrochen)
+Umstellung auf **SAC** (nutzt einen Replay Buffer für bis zu `200.000` vergangene Übergänge und lernt mehrfach aus älteren Erfahrungen) kombiniert mit **Parallelisierung auf 6 Prozessorkernen**. Gleichzeitig wurden sämtliche Freiheitsgrade auf einmal freigeschaltet (`22D`-Observation, `13D`-Action inkl. Ziel-Geschwindigkeit und Ziel-Winkelgeschwindigkeit), die Belohnungsskala durch `10` geteilt sowie Speed-/Spin-Bonus und Netzübertritt-Strafe ergänzt. Bis `480k` Steps fand der Agent jedoch keine konsistente Strategie (`0 %` Treffer), weshalb der Lauf abgebrochen wurde.
 
-### Training 3 – Vollausbau mit `SAC` & 6 CPU-Kernen (`480k` Steps, abgebrochen)
-* **Anpassungen:** Umstieg auf das Off-Policy-Verfahren **SAC** (`buffer_size = 200.000`, Replay-Buffer-Checkpointing) kombiniert mit **`SubprocVecEnv` auf 6 CPU-Kernen** (`gradient_steps = 6`). Gleichzeitig wurden *alle* Freiheitsgrade freigeschaltet (`22D`-Observation, `13D`-Action aus Zielposition, Zielgeschwindigkeit, Rotations-Quaternion und Ziel-Winkelgeschwindigkeit), die Reward-Skala durch `10` geteilt, ein Aufprall-Bonus für Ballgeschwindigkeit (`v / 15`) und Spin (`ω / 250`) ergänzt sowie das Übergreifen über die gegnerische Tischhälfte (`x < 0`) bestraft.
-* **Erkenntnisse:** Während die Parallelisierung den Durchsatz deutlich steigerte, fand der Agent bis `480k` Steps keinerlei konsistente Schlagstrategie (`0 %` Plattentreffer) und sprang hektisch im Raum umher. Die gleichzeitige Vervierfachung des Aktionsraums von `3D` auf `13D` vergrößerte das Explorationsvolumen zu stark – insbesondere die zusätzlichen Zielgeschwindigkeiten waren bei `30 Hz` Aktionsfrequenz redundant zum PD-Positions-/Orientierungsregler.
-
-### Training 4 – Durchbruch durch gezielte Aktionsraum-Reduktion (`SAC`, `1,50M` Steps)
-* **Anpassungen:** Beibehaltung von `SAC`, `SubprocVecEnv(6)` und der erweiterten Reward-Struktur (inkl. Speed-/Spin-Bonus und Netzübertritt-Strafe), aber **Fokussierung des Aktionsraums auf `7D`**: 3D-Zielposition + 4D-Rotations-Quaternion (ohne redundante Ziel- und Winkelgeschwindigkeiten). In der `19D`-Observation blieben Position und Geschwindigkeit von Ball und Schläger sowie Schläger-Rotation und Ball-Spin erhalten.
-* **Ergebnisse:**
-  * **Hohe Sample-Effizienz:** Bereits nach **`450.000` Steps** erreicht SAC **`90 %`** Trefferquote (~6× weniger Steps als PPO in Training 2).
-  * **Perfekte Zuverlässigkeit & hohes Tempo:** Der beste Checkpoint **`train_1065000_steps.zip`** erzielt auf `100` festen Test-Seeds **`100 / 100` gültige Treffer (`100 %`)** bei **`0` Doppeltreffern** und **`0` Grifftreffern**, einer mittleren Aufprallgeschwindigkeit von **`11,86 m/s`** und **`102,4 rad/s`** Ballrotation (ebenfalls `100 %` erreicht `train_1485000_steps.zip`).
-  * Der Agent nutzt aktiv die Schlägerneigung und bleibt nach dem Schlag sauber auf seiner eigenen Tischseite.
-
----
+### Training 4 – Reduzierter Aktionsraum (`SAC`, `1,50M` Steps)
+Da die zusätzlichen Vorgaben für die lineare Zielgeschwindigkeit und die Ziel-Winkelgeschwindigkeit bei `30 Hz` vermutlich redundant erschienen, wurde der Aktionsraum auf **`7D`** (Zielposition + Rotation) reduziert und die Schläger-Winkelgeschwindigkeit aus der Observation entfernt (`19D`).
+* Bereits nach **`450.000` Steps** erreicht SAC **`90 %`** Trefferquote (~6× weniger Steps als PPO in Training 2).
+* Der beste Checkpoint **`train_1065000_steps.zip`** erzielt auf `100` festen Test-Seeds **`100 / 100` gültige Treffer (`100 %`)** bei **`0` Doppeltreffern** und **`0` Grifftreffern**, mit Ø **`11,86 m/s`** Aufprallgeschwindigkeit und Ø **`102,4 rad/s`** Ballrotation (ebenfalls `100 %` erreicht `train_1485000_steps.zip`).
 
 ## Projektstruktur
 
 ```text
 table-tennis-rl/
-├── assets/                                 # Gerenderte Videos, GIFs und Diagramme für die Dokumentation
+├── asset-scripts/                          # Skripte für Videos, Diagramme, Messungen & Word-Doku
+├── assets/                                 # Gerenderte Videos, GIFs und Diagramme für die README
 ├── checkpoints/
 │   ├── training-1/                         # PPO (statischer Start, bis 300k Steps) + erkenntnisse.txt
 │   ├── training-2/                         # PPO (zufälliger Start, bis 3,04M Steps) + erkenntnisse.txt
-│   ├── training-3/                         # SAC (13D-Action-Versuch, bis 480k Steps) + erkenntnisse.txt
-│   └── training-4/                         # SAC (7D-Action Final, bis 1,50M Steps) + erkenntnisse.txt
-├── asset-scripts/                                # Reproduzierbare Skripte zur Erzeugung aller README-Videos & Plots
+│   ├── training-3/                         # SAC (13D-Versuch, bis 480k Steps) + erkenntnisse.txt
+│   └── training-4/                         # SAC (7D-Final, bis 1,50M Steps) + erkenntnisse.txt
+├── docs/                                   # Ablageort für Word-Dokumentation
+│   └── figures/                            # Zusätzliche Abbildungen für die Word-Dokumentation
 ├── src/
-│   ├── table_tennis_rl/
-│   │   ├── __init__.py                     # Registrierung von "table_tennis_rl/TableTennis-v0"
-│   │   └── envs/
-│   │       ├── mujoco_simulation.py        # MuJoCo-XML-Szene, Kontaktlogik, PD-Regler & Viewer/Renderer
-│   │       └── table_tennis.py             # Gymnasium-Environment (Spaces, Normierung, Reset, Step, Reward)
-│   └── agents/
-│       ├── sample.py                       # Zufällige Aktionen testen / Video-Export prüfen
-│       ├── ppo/                            # PPO-Training, Checkpoint-Vergleich & Evaluation
-│       └── sac/                            # Mehrkern-SAC-Training (inkl. Replay-Buffer-Resume) & Evaluation
+│   ├── agents/
+│   │   ├── ppo/                            # PPO-Training, Checkpoint-Vergleich & Evaluation
+│   │   ├── sac/                            # Mehrkern-SAC-Training (inkl. Replay-Buffer-Resume) & Evaluation
+│   │   └── sample.py                       # Zufällige Aktionen testen
+│   └── table_tennis_rl/
+│       ├── __init__.py                     # Registrierung von "table_tennis_rl/TableTennis-v0"
+│       └── envs/
+│           ├── mujoco_simulation.py        # MuJoCo-XML-Szene, Kontaktlogik, PD-Regler & Viewer/Renderer
+│           └── table_tennis.py             # Gymnasium-Environment (Spaces, Normierung, Reset, Step, Reward)
 └── pyproject.toml                          # Paketdefinition & Abhängigkeiten (Hatchling)
 ```
-
----
 
 ## Installation & Ausführung
 
@@ -179,13 +162,13 @@ python3 src/agents/sample.py
 Zunächst die optionalen Dokumentations-Abhängigkeiten installieren (`pip install -e ".[docs]"`). Sämtliche Medien in `assets/` und `docs/figures/` werden 1:1 über `TableTennisEnv` (bzw. für frühere Trainingsstufen direkt aus den jeweiligen Git-Commits) erzeugt:
 
 ```bash
-python3 asset-scripts/record_showcase.py          # Hero-Showcase (Training 4, inkl. Reward-Assert gegen render_mode=None)
-python3 asset-scripts/record_progression_2x2.py   # 2x2-Vergleich über Training 1–4 aus den Original-Commits
-python3 asset-scripts/plot_learning_curves.py     # Evaluation & Lernkurven-Plot auf 30 festen Test-Seeds
-python3 asset-scripts/render_scene_overview.py    # Zweigeteilte MuJoCo-Szenen- und Schläger-Übersicht
-python3 asset-scripts/generate_doc_figures.py     # Architektur-Diagramm & 4-Frame-Sequenz (docs/figures/)
 python3 asset-scripts/build_documentation.py      # Word-Projektdokumentation (docs/Projektdokumentation_Table_Tennis_RL.docx)
-python3 asset-scripts/measure_ball_bounce.py      # Vergleich Ball-Rücksprung in MuJoCo: Vakuum vs. Luftwiderstand (30/50/100 cm)
+python3 asset-scripts/generate_doc_figures.py     # Architektur-Diagramm & Bewegungssequenz (4 Einzelbilder, docs/figures/)
+python3 asset-scripts/measure_ball_bounce.py      # Ball-Rücksprung in MuJoCo: Vakuum vs. Luftwiderstand (30/50/100 cm)
+python3 asset-scripts/plot_learning_curves.py     # Lernkurven-Vergleich von Training 2, 3 und 4 (30 feste Test-Seeds)
+python3 asset-scripts/record_progression_2x2.py   # Visueller Vergleich über Training 1–4 aus den Original-Commits
+python3 asset-scripts/record_showcase.py          # Showcase-Video (Training 4)
+python3 asset-scripts/render_scene_overview.py    # Zweigeteilte MuJoCo-Szenen- und Schläger-Übersicht
 ```
 
 **Anmerkung**: Die in `asset-scripts/` hinterlegten Skripte zur Generierung der Bild- und Video-Dateien in `assets/` und `docs/figures/` wurden vollständig mit KI erzeugt und hinsichtlich korrekter Verwendung der Tischtennis-Umgebung und der Agenten sowie der Richtigkeit angegebener Fakten validiert. 
