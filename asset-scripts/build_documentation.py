@@ -1024,7 +1024,7 @@ def build_document() -> None:
     )
     add_body(
         doc,
-        "Hinweis zur Nachvollziehbarkeit: Die nachfolgende Ausgestaltung der Rotationsphysik und des PD-Reglers – einschließlich sämtlicher Verstärkungsfaktoren (k_{p}, k_{v}, k_{θ}, k_{ω}) sowie der Maximalgrenzen für Geschwindigkeit, Winkelgeschwindigkeit, Kraft und Drehmoment – wurde empirisch KI-unterstützt gewählt und im Quellcode ausführlich Zeile für Zeile dokumentiert. Alle Schritte wurden bestmöglich verstanden und nachvollzogen; ein vertieftes fachliches Wissen über Quaternionen und die Auslegung von Reglersystemen für eine abschließende kritische Einordnung fehlt jedoch (siehe Kapitel 6).",
+        "Hinweis zur Nachvollziehbarkeit: Die nachfolgende Ausgestaltung der Rotationsphysik und des PD-Reglers – einschließlich sämtlicher Verstärkungsfaktoren (k_{p}, k_{v}, k_{θ}, k_{ω}) sowie der Maximalgrenzen für Geschwindigkeit, Winkelgeschwindigkeit, Kraft und Drehmoment – wurde empirisch KI-unterstützt gewählt und im Quellcode ausführlich Zeile für Zeile dokumentiert. Alle Schritte wurden bestmöglich verstanden und nachvollzogen; ein vertieftes fachliches Wissen über Quaternionen und die Auslegung von Reglersystemen für eine abschließende kritische Einordnung fehlt jedoch (siehe Abschnitt „Verwendung von Künstlicher Intelligenz als Hilfsmittel“).",
     )
 
     # Gleichung (2-1): Wunschgeschwindigkeit des PD-Reglers
@@ -1624,7 +1624,7 @@ def build_document() -> None:
     end_section = doc.add_section(WD_SECTION.NEW_PAGE)
     configure_section_layout(end_section, pg_num_fmt="lowerRoman", pg_num_start=1)
 
-    add_h1(doc, "6. Verwendung von Künstlicher Intelligenz als Hilfsmittel")
+    add_h1(doc, "Verwendung von Künstlicher Intelligenz als Hilfsmittel")
     add_body(
         doc,
         "Im Rahmen dieses Projekts wurde Künstliche Intelligenz an geeigneten Stellen als Hilfsmittel eingesetzt. Zur Ideenfindung, Analyse, Konzeption, Problemdiagnose sowie zur Erstellung der Dokumentation kamen Large-Language-Model-Chatfenster (unter anderem Google Gemini, OpenAI ChatGPT und Anthropic Claude) sowie agentische Entwicklungswerkzeuge (unter anderem GitHub Copilot und Google Antigravity) zum Einsatz. Auf eine unkritische Übernahme von generiertem Code oder Dokumentationstexten wurde dabei konsequent verzichtet: Alle übernommenen Ergebnisse wurden zuvor vollständig nachvollzogen. Sowohl die README.md als auch diese Word-Projektdokumentation sowie sämtliche Skripte zum Erzeugen der Grafiken und Videos (mit Ausnahme der externen Abbildung 2-1 aus dem OpenAI-Tutorial „Spinning Up in Deep RL“) wurden vollständig mithilfe von KI erzeugt und anschließend inhaltlich geprüft und angepasst.",
