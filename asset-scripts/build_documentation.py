@@ -1470,7 +1470,7 @@ def build_document() -> None:
     add_h2(doc, "5.1 Zusammenfassung der Ergebnisse")
     add_body(
         doc,
-        "Das Projektziel wurde vollständig erreicht: Mit Table Tennis RL steht eine physikalisch kalibrierte, modular aufgebaute MuJoCo-Umgebung für Gymnasium zur Verfügung, in der ein autonomer SAC-Agent einen Tischtennisball aus zufälligen Startpositionen zu 100 % regelkonform (100 von 100 Test-Seeds ohne Doppel- oder Grifftreffer) über das Netz auf die gegnerische Tischhälfte schlägt. Mit einer mittleren Aufprallgeschwindigkeit von 11,86 m/s und einer Ballrotation von 102,4 rad/s nutzt das finale Modell die Schlägerführung aktiv für dynamische Schläge und bleibt sauber auf der eigenen Hälfte.",
+        "Das Projektziel wurde vollständig erreicht: Mit „Table Tennis RL“ steht eine physikalisch kalibrierte, modular aufgebaute MuJoCo-Umgebung für Gymnasium zur Verfügung, in der ein autonomer SAC-Agent einen Tischtennisball aus zufälligen Startpositionen zu 100 % regelkonform (100 von 100 Test-Seeds ohne Doppel- oder Grifftreffer) über das Netz auf die gegnerische Tischhälfte schlägt. Mit einer mittleren Aufprallgeschwindigkeit von 11,86 m/s und einer Ballrotation von 102,4 rad/s nutzt das finale Modell die Schlägerführung aktiv für dynamische Schläge und bleibt sauber auf der eigenen Hälfte.",
     )
     add_body(
         doc,
@@ -1481,7 +1481,7 @@ def build_document() -> None:
     add_rich_bullet(
         doc,
         "Ankommende Bälle mit Startgeschwindigkeit und Spin: ",
-        "Erweiterung von reset() um realistische Ballflugbahnen statt reinem Fallenlassen (die entsprechende Schnittstelle ist in set_ball_state bereits vorbereitet).",
+        "Erweiterung von reset() um realistische Ballflugbahnen statt reinem Fallenlassen (die entsprechende Schnittstelle ist in set_ball_state in mujoco_simulation.py bereits vorbereitet).",
     )
     add_rich_bullet(
         doc,
@@ -1491,12 +1491,12 @@ def build_document() -> None:
     add_rich_bullet(
         doc,
         "Feinjustierung von Spin und Schlagästhetik: ",
-        "Behutsame Erhöhung des Spin-Bonus, verbunden mit der Kontrolle, ob die Schlägerbewegung realistisch und spielnah bleibt.",
+        "Behutsame Erhöhung des Spin-Bonus bei gleichbleibendem Geschwindigkeits-Bonus, verbunden mit der Kontrolle, ob die Schlägerbewegung realistisch und spielnah bleibt.",
     )
     add_rich_bullet(
         doc,
         "Self-Play und Gegner-Agent: ",
-        "Einführung eines zweiten Schlägers auf der gegenüberliegenden Tischseite für vollständige Ballwechsel.",
+        "Einführung eines zweiten Schlägers auf der gegenüberliegenden Tischseite für vollständige Ballwechsel – im Vergleich zu den übrigen genannten Erweiterungen wäre dies eine deutlich umfangreichere und anspruchsvollere Änderung.",
     )
 
     # -----------------------------------------------------------------------
